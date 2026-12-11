@@ -17,13 +17,13 @@
     {
       "key": "asmrone",
       "name": "ASMR.ONE",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "minAppVersion": "0.13.3",
       "type": "voice",
       "category": "asmr",
-      "description": "日本同人音声资料库，支持推荐、搜索、标签筛选与目录播放",
+      "description": "日本同人音声资料库，支持推荐、搜索、标签筛选、语言/媒体形态筛选与目录播放",
       "file": "sites/asmrone/plugin.js",
-      "sha256": "82823facf60888cd8ffb50ac435ba12689507049807144aeb8fa28fb88b2682b",
+      "sha256": "ab2a582f17f2b8625fd3fc2894d16a57838d550effa28230508b1d35d8d97851",
       "apiVersion": 2
     },
     {
@@ -60,6 +60,102 @@
       "description": "第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放",
       "file": "sites/1anime/plugin.js",
       "sha256": "7dd1780fa227079140f48ade26a55fd65c8b42f1f99e462f6e297de3d366d4e1",
+      "apiVersion": 2
+    },
+    {
+      "key": "niacg",
+      "name": "NiACG",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "comic",
+      "category": "gallery",
+      "description": "NiACG（Xpicvid）：COS、CG、本子、套图与日韩漫画，按原站栏目浏览",
+      "file": "sites/niacg/plugin.js",
+      "sha256": "f316e982f27e783dd3792719e589b63cb0efd6e3012fe0122bfe9b8bf0187562",
+      "apiVersion": 2
+    },
+    {
+      "key": "xchina",
+      "name": "XChina",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "XChina 视频：最新与全部视频列表，支持搜索、详情和原生 HLS 播放",
+      "file": "sites/xchina/plugin.js",
+      "sha256": "509a329e644d25e8f1855954f51f179e3d963911ad3f782ec065a72e23926d0b",
+      "apiVersion": 2
+    },
+    {
+      "key": "18j",
+      "name": "18J.TV",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "18J.TV：最新、热门、榜单与分类，支持搜索、短剧选集和 HLS 播放",
+      "file": "sites/18j/plugin.js",
+      "sha256": "1f6f62e693335d7571a3afd534d30cbc8b699e53790969737fd85368a29b2324",
+      "apiVersion": 2
+    },
+    {
+      "key": "hjw01",
+      "name": "海角网",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "comic",
+      "category": "gallery",
+      "description": "海角网：图文帖子社区，支持分类、搜索、正文图文混排与原图查看",
+      "file": "sites/hjw01/plugin.js",
+      "sha256": "66ab72e761fca2df246682de3eaa3a338d6a8c0a803629733900c801c23bde18",
+      "apiVersion": 2
+    },
+    {
+      "key": "wxts",
+      "name": "无限臀山",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "无限臀山：最新、分类、搜索与 MacCMS 原生 HLS 播放",
+      "file": "sites/wxts/plugin.js",
+      "sha256": "efc2e8213b47d2c063a279d8c26a75593af403a658892477be87ae98038cd150",
+      "apiVersion": 2
+    },
+    {
+      "key": "hdys",
+      "name": "花都影视",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "花都影视：最新、国产、中文字幕、无字幕、动漫与欧美分类，支持搜索和 HLS 播放",
+      "file": "sites/hdys/plugin.js",
+      "sha256": "b298ef0d5d758b1206b3fbc284b38a8e7aa4a11a0b0997bac6647cc180e4bba7",
+      "apiVersion": 2
+    },
+    {
+      "key": "pigav",
+      "name": "PigAV",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "PigAV：PeerTube 视频站，支持最近更新、播放量、点赞与时长排序、搜索和 HLS 播放",
+      "file": "sites/pigav/plugin.js",
+      "sha256": "85ca1f7afaf9fdee1cfb3e665101ab5dcafe3c082d7659834f17d3dd9e6f891f",
+      "apiVersion": 2
+    },
+    {
+      "key": "sttjg",
+      "name": "爱妃视频",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "爱妃视频：国产、传媒、无码、字幕、欧美等 16 个分类，支持搜索和 HLS 播放",
+      "file": "sites/sttjg/plugin.js",
+      "sha256": "157232c19d94bea4eae2f97ef9b5a5a3ab9a56433578b4ae5daf96c22e766854",
       "apiVersion": 2
     }
   ]
