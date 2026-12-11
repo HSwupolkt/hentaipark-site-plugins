@@ -90,6 +90,35 @@ function coverOf(work, base) {
   return '';
 }
 
+// 语言状态与媒体形态用于 App 音声库筛选，必须按原站明确信息落入具体值；
+// 不能留空，否则“中文配音 / 中文字幕 / 外语原版 / 纯音频 / 带视频”等筛选项会全部命中 0 条。
+function languageOf(work) {
+  const tags = Array.isArray(work && work.tags) ? work.tags : [];
+  const blob = [
+    work && work.title,
+    work && work.name,
+    work && work.description,
+    work && work.intro,
+    ...tags.map(tag => tag && (tag.name || (tag.i18n && tag.i18n['zh-cn'] && tag.i18n['zh-cn'].name))),
+  ].filter(Boolean).join(' ');
+  if (/(中文配音|汉语配音|中文语音|国语配音|中配版|中配)/.test(blob)) return 'chineseSpoken';
+  if (work && work.has_subtitle === true) return 'chineseSubtitled';
+  return 'foreignOriginal';
+}
+
+function mediaFormOf(work) {
+  const type = String((work && (work.type || work.work_type || work.media_type || work.mediaType)) || '').toLowerCase();
+  const hasVideo = work && (work.has_video === true || work.hasVideo === true || work.is_video === true || work.isVideo === true);
+  const hasAudio = work && (work.has_audio === true || work.hasAudio === true);
+  const tags = Array.isArray(work && work.tags) ? work.tags : [];
+  const blob = [work && work.title, ...tags.map(tag => tag && tag.name)].filter(Boolean).join(' ');
+  if (hasVideo || /video/.test(type) || /视频版|带视频|视频作品|音画/.test(blob)) {
+    if (hasAudio || /音画|音频.*视频|视频.*音频/.test(blob)) return 'mixed';
+    return 'videoOnly';
+  }
+  return 'audioOnly';
+}
+
 function workItem(work, base) {
   if (!work || typeof work !== 'object') throw Park.error('PARSE', '站点返回无效数据');
   // 作品身份只用番号：缺番号的作品无法拼详情链接，按无效条目跳过。
@@ -106,6 +135,8 @@ function workItem(work, base) {
     subtitle: String(work.name || (work.circle && work.circle.name) || ''),
     cover: coverOf(work, base),
     mediaKind: 'voice',
+    voiceLanguageStatus: languageOf(work),
+    voiceMediaForm: mediaFormOf(work),
     authors,
     uploaded: String(work.release || work.create_date || ''),
     ...(Number.isFinite(rate) && rate > 0 ? {rating: Math.round(rate * 100) / 100} : {}),
@@ -300,14 +331,14 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.1',
+  version: '0.0.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',
   category: 'asmr',
   color: '#E23A5E',
   homepage: WEB,
-  description: '日本同人音声资料库，支持推荐、搜索、标签筛选与目录播放',
+  description: '日本同人音声资料库，支持推荐、搜索、标签筛选、语言/媒体形态筛选与目录播放',
   domains: ['asmr.one', 'asmr-100.com', 'asmr-200.com', 'asmr-300.com'],
   linkPatterns: ['asmr\\.one/work/((?:[Rr][Jj]|[Vv][Jj]|[Bb][Jj])\\d{2,8})'],
   idPattern: '^((?:[Rr][Jj]|[Vv][Jj]|[Bb][Jj])[\\s_-]*\\d{2,8})$',
