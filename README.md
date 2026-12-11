@@ -1,55 +1,42 @@
 # 站点插件合集
 
-每个站点使用独立目录、独立索引，链接互不混用。需要哪个站点，就复制对应的索引链接，在 App 的「我的 → 站点 → 添加站点」中导入。
+一个索引包含全部站点，每个站点使用各自的脚本。导入根索引后，会同时看到五个站点。
 
-## 夜社
+## 导入
 
-- 索引：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yeshe/index.json`
-- 脚本：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yeshe/plugin.js`
+```text
+https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/index.json
+```
 
-## ASMR.ONE
+## 站点与脚本
 
-- 索引：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/asmrone/index.json`
-- 脚本：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/asmrone/plugin.js`
-
-## AVBEBE
-
-- 索引：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/avbebe/index.json`
-- 脚本：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/avbebe/plugin.js`
-
-## 樱花动漫
-
-- 索引：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yhdm/index.json`
-- 脚本：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yhdm/plugin.js`
-
-## 第一动漫
-
-- 索引：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/1anime/index.json`
-- 脚本：`https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/1anime/plugin.js`
+| 站点 | 脚本 |
+| --- | --- |
+| 夜社 | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yeshe/plugin.js` |
+| ASMR.ONE | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/asmrone/plugin.js` |
+| AVBEBE | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/avbebe/plugin.js` |
+| 樱花动漫 | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yhdm/plugin.js` |
+| 第一动漫 | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/1anime/plugin.js` |
 
 ## 目录结构
 
 ```text
 .
+├── index.json          # 聚合索引，包含全部五个站点
 └── sites/
     ├── yeshe/
-    │   ├── index.json
     │   └── plugin.js
     ├── asmrone/
-    │   ├── index.json
     │   └── plugin.js
     ├── avbebe/
-    │   ├── index.json
     │   └── plugin.js
     ├── yhdm/
-    │   ├── index.json
     │   └── plugin.js
     └── 1anime/
-        ├── index.json
         └── plugin.js
 ```
 
-每个 `index.json` 只包含当前站点的单条 source，`file` 固定指向同目录的 `plugin.js`。更新某个站点时，只改该站点的 `plugin.js`、`sha256` 和版本号，不影响其他站点。
+`index.json` 中每个 source 的 `file` 都指向对应站点的独立 `plugin.js`；更新某个站点时只改该脚本、`sha256` 和版本号。
 
 ## 网络说明
 
