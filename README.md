@@ -22,7 +22,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 ```text
 .
-├── index.json          # 聚合索引，包含全部五个站点
+├── index.json          # 聚合索引，包含全部站点
 └── sites/
     ├── yeshe/
     │   └── plugin.js
