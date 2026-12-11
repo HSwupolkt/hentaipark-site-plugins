@@ -1,0 +1,66 @@
+{
+  "name": "站点插件合集",
+  "apiVersion": 2,
+  "sources": [
+    {
+      "key": "yeshe",
+      "name": "夜社",
+      "version": "0.2.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "adult",
+      "description": "夜社：按原站导航映射首页、视频、有声、写真、漫画、小说、夜生活、影视，支持阅读与原生播放",
+      "file": "sites/yeshe/plugin.js",
+      "sha256": "c271a24c57c622cbbbed275a01f939e1cb1939fd5e873d9a1fb56d86e6eb7c3f",
+      "apiVersion": 2
+    },
+    {
+      "key": "asmrone",
+      "name": "ASMR.ONE",
+      "version": "0.0.1",
+      "minAppVersion": "0.13.3",
+      "type": "voice",
+      "category": "asmr",
+      "description": "日本同人音声资料库，支持推荐、搜索、标签筛选与目录播放",
+      "file": "sites/asmrone/plugin.js",
+      "sha256": "82823facf60888cd8ffb50ac435ba12689507049807144aeb8fa28fb88b2682b",
+      "apiVersion": 2
+    },
+    {
+      "key": "avbebe",
+      "name": "AVBEBE",
+      "version": "0.0.1",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "jav",
+      "description": "中文 AV 视频站，支持分类、搜索与直链/网页播放",
+      "file": "sites/avbebe/plugin.js",
+      "sha256": "c8f0f00533460194894dc6ef87fedf9cf6c2a50855eb4a60cd2e861500df44ed",
+      "apiVersion": 2
+    },
+    {
+      "key": "yhdm",
+      "name": "樱花动漫",
+      "version": "0.0.1",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "anime",
+      "description": "樱花动漫（里番、同人、3D 动画），支持分类、搜索与在线播放",
+      "file": "sites/yhdm/plugin.js",
+      "sha256": "eaf97be0945a5d649fc0045958eb899034f99bfa783cf8f62d0aa3a420e59be3",
+      "apiVersion": 2
+    },
+    {
+      "key": "1anime",
+      "name": "第一动漫",
+      "version": "0.1.0",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "anime",
+      "description": "第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放",
+      "file": "sites/1anime/plugin.js",
+      "sha256": "7dd1780fa227079140f48ade26a55fd65c8b42f1f99e462f6e297de3d366d4e1",
+      "apiVersion": 2
+    }
+  ]
+}
