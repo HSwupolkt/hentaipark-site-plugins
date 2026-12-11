@@ -5,18 +5,18 @@
 ## 导入
 
 ```text
-https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/index.json
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/index.json
 ```
 
 ## 站点与脚本
 
 | 站点 | 脚本 |
 | --- | --- |
-| 夜社 | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yeshe/plugin.js` |
-| ASMR.ONE | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/asmrone/plugin.js` |
-| AVBEBE | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/avbebe/plugin.js` |
-| 樱花动漫 | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/yhdm/plugin.js` |
-| 第一动漫 | `https://raw.githubusercontent.com/HSwupolkt/site-plugins/refs/heads/main/sites/1anime/plugin.js` |
+| 夜社 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yeshe/plugin.js` |
+| ASMR.ONE | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/asmrone/plugin.js` |
+| AVBEBE | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/avbebe/plugin.js` |
+| 樱花动漫 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yhdm/plugin.js` |
+| 第一动漫 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/1anime/plugin.js` |
 
 ## 目录结构
 
