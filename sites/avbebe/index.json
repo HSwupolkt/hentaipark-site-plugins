@@ -1,0 +1,18 @@
+{
+  "name": "AVBEBE",
+  "apiVersion": 2,
+  "sources": [
+    {
+      "key": "avbebe",
+      "name": "AVBEBE",
+      "version": "0.0.1",
+      "minAppVersion": "0.13.3",
+      "type": "video",
+      "category": "jav",
+      "description": "中文 AV 视频站，支持分类、搜索与直链/网页播放",
+      "file": "plugin.js",
+      "sha256": "c8f0f00533460194894dc6ef87fedf9cf6c2a50855eb4a60cd2e861500df44ed",
+      "apiVersion": 2
+    }
+  ]
+}
