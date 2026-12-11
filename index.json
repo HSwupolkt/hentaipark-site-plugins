@@ -5,13 +5,13 @@
     {
       "key": "yeshe",
       "name": "夜社",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "夜社：按原站导航映射首页、视频、有声、写真、漫画、小说、夜生活、影视，支持阅读与原生播放",
       "file": "sites/yeshe/plugin.js",
-      "sha256": "c271a24c57c622cbbbed275a01f939e1cb1939fd5e873d9a1fb56d86e6eb7c3f",
+      "sha256": "a9cad2b70d7ca7f3c0e8e4dee6851959859ab62cc367ad262cc3e7026f76e2c3",
       "apiVersion": 2
     },
     {
@@ -29,13 +29,13 @@
     {
       "key": "avbebe",
       "name": "AVBEBE",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "jav",
       "description": "中文 AV 视频站，支持分类、搜索与直链/网页播放",
       "file": "sites/avbebe/plugin.js",
-      "sha256": "c8f0f00533460194894dc6ef87fedf9cf6c2a50855eb4a60cd2e861500df44ed",
+      "sha256": "5935768e18edb472369545e43901b26cd353797088cbc3eb87e93cd989e946e9",
       "apiVersion": 2
     },
     {

@@ -217,7 +217,7 @@ function toChapters(episodes) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.0.1',
+  version: '0.0.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -316,7 +316,7 @@ Park.register({
       ...(src.quality ? {quality: src.quality, label: src.label} : {label: '原画'}),
       url: src.url,
       format: src.format === 'hls' ? 'hls' : src.format,
-      headers: {Referer: BASE + '/', 'User-Agent': UA},
+      headers: {Referer: BASE + '/'},
     }));
     if (!list.length) throw Park.error('UNSUPPORTED', '需要在网页中播放');
     list.sort((a, b) => (b.quality || 0) - (a.quality || 0));
