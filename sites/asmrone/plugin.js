@@ -92,6 +92,10 @@ function coverOf(work, base) {
 
 // 语言状态与媒体形态用于 App 音声库筛选，必须按原站明确信息落入具体值；
 // 不能留空，否则“中文配音 / 中文字幕 / 外语原版 / 纯音频 / 带视频”等筛选项会全部命中 0 条。
+function flag(value) {
+  return value === true || value === 1 || value === '1' || value === 'true';
+}
+
 function languageOf(work) {
   const tags = Array.isArray(work && work.tags) ? work.tags : [];
   const blob = [
@@ -102,14 +106,15 @@ function languageOf(work) {
     ...tags.map(tag => tag && (tag.name || (tag.i18n && tag.i18n['zh-cn'] && tag.i18n['zh-cn'].name))),
   ].filter(Boolean).join(' ');
   if (/(中文配音|汉语配音|中文语音|国语配音|中配版|中配)/.test(blob)) return 'chineseSpoken';
-  if (work && work.has_subtitle === true) return 'chineseSubtitled';
+  if (/^(zh|cn|chs|chinese)$/i.test(String((work && (work.language || work.lang)) || ''))) return 'chineseSpoken';
+  if (flag(work && work.has_subtitle)) return 'chineseSubtitled';
   return 'foreignOriginal';
 }
 
 function mediaFormOf(work) {
   const type = String((work && (work.type || work.work_type || work.media_type || work.mediaType)) || '').toLowerCase();
-  const hasVideo = work && (work.has_video === true || work.hasVideo === true || work.is_video === true || work.isVideo === true);
-  const hasAudio = work && (work.has_audio === true || work.hasAudio === true);
+  const hasVideo = flag(work && work.has_video) || flag(work && work.hasVideo) || flag(work && work.is_video) || flag(work && work.isVideo);
+  const hasAudio = flag(work && work.has_audio) || flag(work && work.hasAudio);
   const tags = Array.isArray(work && work.tags) ? work.tags : [];
   const blob = [work && work.title, ...tags.map(tag => tag && tag.name)].filter(Boolean).join(' ');
   if (hasVideo || /video/.test(type) || /视频版|带视频|视频作品|音画/.test(blob)) {
@@ -331,7 +336,7 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.2',
+  version: '0.0.3',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',

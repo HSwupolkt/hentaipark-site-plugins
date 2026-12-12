@@ -436,7 +436,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.1',
+  version: '0.2.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -561,7 +561,6 @@ Park.register({
       format: 'hls',
       label: '原画',
       preferred: true,
-      headers: {Referer: entry.host + '/'},
     }];
   },
 
