@@ -10,8 +10,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 ## 站点与脚本
 
-> 站点名统一使用原站写法：`ASMR.ONE`（不是 `ASMR`）、`18J.TV`（不是 `18J。电视`）。`appDomain` 是应用内的域，不是站点分类。
-
 
 | 站点 | 软件内所属域 | 脚本 |
 | --- | --- | --- |
