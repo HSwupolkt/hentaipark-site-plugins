@@ -32,7 +32,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 每个站点单独一段，代码块右侧的复制按钮与上面的聚合索引一致。
 
-<a name="script-yeshe"></a>
 ### 夜社
 所属域：成人视频
 
@@ -40,7 +39,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yeshe/plugin.js
 ```
 
-<a name="script-asmrone"></a>
 ### ASMR.ONE
 所属域：音声
 
@@ -48,7 +46,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/asmrone/plugin.js
 ```
 
-<a name="script-avbebe"></a>
 ### AVBEBE
 所属域：JAV
 
@@ -56,7 +53,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/avbebe/plugin.js
 ```
 
-<a name="script-yhdm"></a>
 ### 樱花动漫
 所属域：里番
 
@@ -64,7 +60,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yhdm/plugin.js
 ```
 
-<a name="script-1anime"></a>
 ### 第一动漫
 所属域：里番
 
@@ -72,7 +67,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/1anime/plugin.js
 ```
 
-<a name="script-niacg"></a>
 ### NiACG
 所属域：三次元美图
 
@@ -80,7 +74,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/niacg/plugin.js
 ```
 
-<a name="script-xchina"></a>
 ### XChina
 所属域：成人视频
 
@@ -88,7 +81,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/xchina/plugin.js
 ```
 
-<a name="script-18j"></a>
 ### 18J.TV
 所属域：成人视频
 
@@ -96,7 +88,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/18j/plugin.js
 ```
 
-<a name="script-hjw01"></a>
 ### 海角网
 所属域：吃瓜
 
@@ -104,7 +95,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/hjw01/plugin.js
 ```
 
-<a name="script-wxts"></a>
 ### 无限臀山
 所属域：成人视频
 
@@ -112,7 +102,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/wxts/plugin.js
 ```
 
-<a name="script-hdys"></a>
 ### 花都影视
 所属域：成人视频
 
@@ -120,7 +109,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/hdys/plugin.js
 ```
 
-<a name="script-pigav"></a>
 ### PigAV
 所属域：成人视频
 
@@ -128,7 +116,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/pigav/plugin.js
 ```
 
-<a name="script-sttjg"></a>
 ### 爱妃视频
 所属域：成人视频
 
