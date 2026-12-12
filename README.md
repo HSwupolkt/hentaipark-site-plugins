@@ -49,8 +49,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
     └── sttjg/plugin.js
 ```
 
-`index.json` 中每个 source 的 `file` 都指向对应站点的独立 `plugin.js`，`appDomain` 标注该站点在应用内所属的域；更新某个站点时只改该脚本、`sha256`、`appDomain` 和版本号。
-
 ## 网络说明
 
 GitHub Raw 在国内网络可能不稳定。如果导入失败，可以改用对应站点原来发布的 CDN 地址，或把本仓库同步到自己的静态托管。
