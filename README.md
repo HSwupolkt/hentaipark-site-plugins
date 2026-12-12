@@ -88,7 +88,22 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 ## 目录结构
 
-<div><code>.<br>├── index.json&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  # 聚合索引，包含全部站点<br>└── sites/<br>&nbsp;&nbsp;&nbsp;&nbsp;├── yeshe/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── asmrone/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── avbebe/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── yhdm/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── 1anime/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── niacg/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── xchina/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── 18j/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── hjw01/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── wxts/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── hdys/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;├── pigav/plugin.js<br>&nbsp;&nbsp;&nbsp;&nbsp;└── sttjg/plugin.js</code></div>
+<div><code>.</code></div>
+<div><code>├── index.json&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 聚合索引，包含全部站点</code></div>
+<div><code>└── sites/</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── yeshe/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── asmrone/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── avbebe/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── yhdm/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── 1anime/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── niacg/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── xchina/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── 18j/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── hjw01/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── wxts/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── hdys/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;├── pigav/plugin.js</code></div>
+<div><code>&nbsp;&nbsp;&nbsp;&nbsp;└── sttjg/plugin.js</code></div>
 
 ## 网络说明
 
