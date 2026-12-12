@@ -13,78 +13,21 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ## 站点与脚本
 
 
-<table>
-<thead>
-<tr><th width="24%">站点</th><th width="24%">所属域</th><th width="52%">脚本</th></tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>夜社</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yeshe/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>ASMR.ONE</strong></td>
-<td>音声</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/asmrone/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>AVBEBE</strong></td>
-<td>JAV</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/avbebe/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>樱花动漫</strong></td>
-<td>里番</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yhdm/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>第一动漫</strong></td>
-<td>里番</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/1anime/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>NiACG</strong></td>
-<td>三次元美图</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/niacg/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>XChina</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/xchina/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>18J.TV</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/18j/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>海角网</strong></td>
-<td>吃瓜</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hjw01/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>无限臀山</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/wxts/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>花都影视</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hdys/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>PigAV</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/pigav/plugin.js</code></td>
-</tr>
-<tr>
-<td><strong>爱妃视频</strong></td>
-<td>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/sttjg/plugin.js</code></td>
-</tr>
-</tbody>
-</table>
+| 站点 | 所属域 | 脚本 |
+| --- | --- | --- |
+| 夜社 | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yeshe/plugin.js</code> |
+| ASMR.ONE | 音声 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/asmrone/plugin.js</code> |
+| AVBEBE | JAV | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/avbebe/plugin.js</code> |
+| 樱花动漫 | 里番 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yhdm/plugin.js</code> |
+| 第一动漫 | 里番 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/1anime/plugin.js</code> |
+| NiACG | 三次元美图 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/niacg/plugin.js</code> |
+| XChina | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/xchina/plugin.js</code> |
+| 18J.TV | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/18j/plugin.js</code> |
+| 海角网 | 吃瓜 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hjw01/plugin.js</code> |
+| 无限臀山 | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/wxts/plugin.js</code> |
+| 花都影视 | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hdys/plugin.js</code> |
+| PigAV | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/pigav/plugin.js</code> |
+| 爱妃视频 | 成人视频 | <code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/sttjg/plugin.js</code> |
 
 ## 目录结构
 
