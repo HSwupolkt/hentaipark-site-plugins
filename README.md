@@ -11,7 +11,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ## 站点与脚本
 
 
-| 站点 | 软件内所属域 | 脚本 |
+| 站点 | 所属域 | 脚本 |
 | --- | --- | --- |
 | 夜社 | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yeshe/plugin.js` |
 | ASMR.ONE | 音声 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/asmrone/plugin.js` |
