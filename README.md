@@ -2,7 +2,7 @@
 
 站点的及时更新、能否正常使用无法保证。
 
-## 导入
+## 聚合索引
 
 ```text
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/index.json
