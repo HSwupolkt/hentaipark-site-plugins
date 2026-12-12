@@ -13,74 +13,74 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ## 站点与脚本
 
 
-<table>
+<table width="1050">
 <thead>
-<tr><th width="90">站点</th><th width="100">所属域</th><th>脚本</th></tr>
+<tr><th width="110">站点</th><th width="110">所属域</th><th>脚本</th></tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>夜社</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>夜社</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yeshe/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>ASMR.ONE</strong></td>
-<td>音声</td>
+<td nowrap><strong>ASMR.ONE</strong></td>
+<td nowrap>音声</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/asmrone/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>AVBEBE</strong></td>
-<td>JAV</td>
+<td nowrap><strong>AVBEBE</strong></td>
+<td nowrap>JAV</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/avbebe/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>樱花动漫</strong></td>
-<td>里番</td>
+<td nowrap><strong>樱花动漫</strong></td>
+<td nowrap>里番</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yhdm/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>第一动漫</strong></td>
-<td>里番</td>
+<td nowrap><strong>第一动漫</strong></td>
+<td nowrap>里番</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/1anime/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>NiACG</strong></td>
-<td>三次元美图</td>
+<td nowrap><strong>NiACG</strong></td>
+<td nowrap>三次元美图</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/niacg/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>XChina</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>XChina</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/xchina/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>18J.TV</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>18J.TV</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/18j/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>海角网</strong></td>
-<td>吃瓜</td>
+<td nowrap><strong>海角网</strong></td>
+<td nowrap>吃瓜</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hjw01/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>无限臀山</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>无限臀山</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/wxts/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>花都影视</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>花都影视</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hdys/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>PigAV</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>PigAV</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/pigav/plugin.js</kbd></code></pre></td>
 </tr>
 <tr>
-<td><strong>爱妃视频</strong></td>
-<td>成人视频</td>
+<td nowrap><strong>爱妃视频</strong></td>
+<td nowrap>成人视频</td>
 <td><pre><code><kbd>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/sttjg/plugin.js</kbd></code></pre></td>
 </tr>
 </tbody>
