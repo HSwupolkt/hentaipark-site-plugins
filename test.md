@@ -1,29 +1,7 @@
 # test
 
-<pre role="presentation">
-.
-├── index.json
-└── sites/
-</pre>
+<div class="highlight"><code>.<br>├── index.json<br>└── sites/</code></div>
 
-<pre aria-hidden="true">
-.
-├── index.json
-└── sites/
-</pre>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto"><code>.<br>├── index.json<br>└── sites/</code></div>
 
-<pre tabindex="-1">
-.
-├── index.json
-└── sites/
-</pre>
-
-<listing>
-.
-├── index.json
-└── sites/
-</listing>
-
-<pre><code>.
-├── index.json
-└── sites/</code></pre>
+<table bgcolor="#f6f8fa" cellpadding="16" border="0"><tr><td><code>.<br>├── index.json<br>└── sites/</code></td></tr></table>
