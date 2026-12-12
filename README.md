@@ -4,6 +4,8 @@
 
 ## 聚合索引
 
+包含所有站点脚本
+
 ```text
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/index.json
 ```
