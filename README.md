@@ -15,7 +15,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 <table>
 <thead>
-<tr><th width="90">站点</th><th width="100">所属域</th><th>脚本</th></tr>
+<tr><th width="17%">站点</th><th width="17%">所属域</th><th width="66%">脚本</th></tr>
 </thead>
 <tbody>
 <tr>
@@ -88,7 +88,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 ## 目录结构
 
-```text
+<pre>
 .
 ├── index.json          # 聚合索引，包含全部站点
 └── sites/
@@ -105,7 +105,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
     ├── hdys/plugin.js
     ├── pigav/plugin.js
     └── sttjg/plugin.js
-```
+</pre>
 
 ## 网络说明
 
