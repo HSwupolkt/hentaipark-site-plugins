@@ -13,7 +13,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ## 站点与脚本
 
 
-<table width="100%">
+<table width="98.4%">
 <thead>
 <tr><th width="110">站点</th><th width="110">所属域</th><th>脚本</th></tr>
 </thead>
