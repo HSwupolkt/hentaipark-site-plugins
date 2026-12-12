@@ -1,0 +1,587 @@
+(function () {
+'use strict';
+
+// 第一动漫（MacCMS V10 / 模板 mxone）：按站内导航呈现首页、绅士、里番、短片、3D、图文。
+// 视频播放页的 player_aaaa 直接给出 HLS；图文详情按原站顺序输出文字与图片块。
+const HOSTS = [
+  'https://1anime2026.pro',
+  'https://1anime2026.com',
+  'https://1anime.me',
+];
+const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
+const TTL = 10 * 60 * 1000;
+const LIMIT = 48;
+
+// 站内导航：首页 / 绅士 / 图文；绅士页把里番、短片、3D 作为独立分区并给出「更多」入口。
+const FEEDS = [
+  {key: 'home', label: '首页', path: 'home', tid: '', kind: 'mixed'},
+  {key: 'shenshi', label: '绅士', path: 'vod', tid: '3', kind: 'video'},
+  {key: 'lifan', label: '里番', path: 'vod', tid: '20', kind: 'video'},
+  {key: 'duanpian', label: '短片', path: 'vod', tid: '21', kind: 'video'},
+  {key: 'cg3d', label: '3D', path: 'vod', tid: '22', kind: 'video'},
+  {key: 'tuwen', label: '图文', path: 'art', tid: '5', kind: 'article'},
+];
+
+let active = 0;
+const cache = new Map();
+
+function textOf(node) {
+  if (!node) return '';
+  return String(Park.html.text(node) || '').replace(/\s+/g, ' ').trim();
+}
+
+function absolute(host, value) {
+  let text = String(value || '').trim().split('#')[0];
+  if (!text) return '';
+  if (text.startsWith('//')) text = 'https:' + text;
+  let url;
+  if (/^https:\/\//i.test(text)) url = text;
+  else if (text.startsWith('/')) url = host + text;
+  else url = host + '/' + text;
+  try {
+    if (new URL(url).pathname === '/') return '';
+  } catch (error) {
+    return '';
+  }
+  return url;
+}
+
+function dayOf(value) {
+  const m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+  return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+}
+
+function idsOf(href) {
+  const value = String(href || '');
+  let m = /\/voddetail\/(\d+)\.html/.exec(value);
+  if (m) return {id: m[1], num: m[1], module: 'vod'};
+  m = /\/artdetail-(\d+)\.html/.exec(value);
+  if (m) return {id: 'artdetail-' + m[1], num: m[1], module: 'art'};
+  return null;
+}
+
+// 视频与图文是两套编号，同号会撞车；图文 ID 加 artdetail- 前缀，裸数字按视频处理。
+function parseId(raw) {
+  const text = String(raw || '').trim();
+  const m = /^(?:artdetail-)?(\d+)$/.exec(text);
+  if (!m) return null;
+  const module = /^artdetail-/i.test(text) ? 'art' : '';
+  return {num: m[1], module, id: module === 'art' ? 'artdetail-' + m[1] : m[1]};
+}
+
+function imageOf(node) {
+  if (!node) return '';
+  const img = node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img');
+  if (!img) return '';
+  const value = img.getAttribute('data-src') || img.getAttribute('src') || '';
+  if (!value || /\/template\//.test(value) || /loading\.gif$/i.test(value)) return '';
+  return value;
+}
+
+function coverFromStyle(value) {
+  const m = /url\(([^)]+)\)/i.exec(String(value || ''));
+  return m ? m[1].replace(/^['"]|['"]$/g, '').trim() : '';
+}
+
+function pagerOf(doc, page) {
+  let totalPages = 0;
+  let next = false;
+  doc.querySelectorAll('a').forEach(node => {
+    const label = textOf(node);
+    const href = String(node.getAttribute('href') || '');
+    if (!href) return;
+    if (label === '下一页') next = true;
+    if (label === '尾页') {
+      let m = /----------(\d+)---\.html/.exec(href);
+      if (!m) m = /-(\d+)\.html/.exec(href);
+      if (m) totalPages = Number(m[1]);
+    }
+  });
+  if (totalPages && page >= totalPages) next = false;
+  return {totalPages, hasNext: next};
+}
+
+function totalOf(doc) {
+  const m = /(\d+)\s*部/.exec(textOf(doc.querySelector('h2')) || textOf(doc.querySelector('h1')));
+  return m ? Number(m[1]) : 0;
+}
+
+function hostOrder(app) {
+  const preferred = app && app.config ? String(app.config.domain || '') : '';
+  const list = [];
+  if (HOSTS.indexOf(preferred) >= 0) list.push(preferred);
+  list.push(HOSTS[active]);
+  for (const host of HOSTS) if (list.indexOf(host) < 0) list.push(host);
+  return list;
+}
+
+async function fetchHtml(app, path) {
+  let lastError = null;
+  for (const host of hostOrder(app)) {
+    try {
+      const html = await app.http.text(host + path, {
+        timeout: 20000,
+        headers: {'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml'},
+      });
+      if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
+      active = HOSTS.indexOf(host);
+      return {html, host};
+    } catch (error) {
+      lastError = error;
+      if (error && error.code === 'PARSE') throw error;
+    }
+  }
+  if (lastError && lastError.code) throw lastError;
+  throw Park.error('NETWORK', '网络连接失败，请稍后重试');
+}
+
+function feedPath(feed, page) {
+  if (feed.path === 'home') return '/';
+  const base = feed.path === 'art' ? '/arttype/' : '/vodtype/';
+  return page > 1 ? base + feed.tid + '-' + page + '.html' : base + feed.tid + '.html';
+}
+
+function searchPath(keyword, page) {
+  const q = encodeURIComponent(String(keyword || '').trim());
+  return page > 1 ? '/vodsearch/' + q + '----------' + page + '---.html' : '/vodsearch/' + q + '-------------.html';
+}
+
+function videoCard(host, node, feedKind) {
+  const link = node.querySelector('.module-item-pic a[href*="/voddetail/"]') || node.querySelector('a[href*="/voddetail/"]');
+  if (!link) return null;
+  const parsed = idsOf(link.getAttribute('href'));
+  if (!parsed || parsed.module !== 'vod') return null;
+  const caption = Array.from(node.querySelectorAll('.module-item-caption span')).map(textOf).filter(Boolean);
+  const category = textOf(node.querySelector('.video-class')) || caption[1] || '';
+  const year = caption[0] || '';
+  const region = caption.length > 1 ? caption[caption.length - 1] : '';
+  const titleNode = node.querySelector('.module-item-title') || node.querySelector('.video-name a') || link;
+  const title = String(titleNode.getAttribute('title') || textOf(titleNode) || '').trim() || parsed.num;
+  const status = textOf(node.querySelector('.module-item-text'));
+  const cover = absolute(host, imageOf(node));
+  return {
+    id: parsed.id,
+    title,
+    subtitle: [category, year, region, status].filter(Boolean).join(' · '),
+    cover,
+    coverAspect: 0.71,
+    mediaKind: 'video',
+    url: host + '/voddetail/' + parsed.num + '.html',
+    uploaded: '',
+  };
+}
+
+function articleCard(host, node) {
+  const link = node.querySelector('a[href*="/artdetail-"]');
+  if (!link) return null;
+  const parsed = idsOf(link.getAttribute('href'));
+  if (!parsed || parsed.module !== 'art') return null;
+  const titleNode = node.querySelector('.detail h4.title a') || link;
+  const title = String(titleNode.getAttribute('title') || textOf(titleNode) || '').trim() || parsed.num;
+  const meta = textOf(node.querySelector('.detail p.margin-0'));
+  const category = (/(?:分类|类型)[：:]\s*(\S+)/.exec(meta) || [])[1] || '';
+  const date = dayOf(meta);
+  const cover = absolute(host, link.getAttribute('data-src') || link.getAttribute('src') || imageOf(node));
+  const description = textOf(node.querySelector('.detail p.hidden-sm'));
+  return {
+    id: parsed.id,
+    title,
+    subtitle: [category, date].filter(Boolean).join(' · '),
+    cover,
+    coverAspect: 0.71,
+    mediaKind: 'article',
+    language: 'zh',
+    url: host + '/artdetail-' + parsed.num + '.html',
+    uploaded: date,
+    description,
+  };
+}
+
+function homeVideoCard(host, node) {
+  if (node.matches('.module-item')) return videoCard(host, node, 'video');
+  if (node.matches('.text-list-item')) {
+    const parsed = idsOf(node.getAttribute('href'));
+    if (!parsed) return null;
+    const title = textOf(node.querySelector('.text-list-title h3')) || parsed.num;
+    const status = textOf(node.querySelector('.text-list-title p'));
+    return {
+      id: parsed.id,
+      title,
+      subtitle: status,
+      cover: '',
+      coverAspect: 0.71,
+      mediaKind: 'video',
+      url: host + '/voddetail/' + parsed.num + '.html',
+      uploaded: '',
+    };
+  }
+  if (node.matches('.swiper-slide')) {
+    const link = node.querySelector('a[href*="/voddetail/"]');
+    if (!link) return null;
+    const parsed = idsOf(link.getAttribute('href'));
+    if (!parsed) return null;
+    const title = String(link.getAttribute('data-name') || textOf(node.querySelector('.txt-info .name')) || parsed.num).trim();
+    const category = textOf(node.querySelector('.txt-info .gate span')) || textOf(node.querySelector('.gate'));
+    const status = textOf(node.querySelector('.txt-info .info'));
+    const styleNode = node.querySelector('.gifpic') || link;
+    const cover = absolute(host, coverFromStyle(styleNode.getAttribute('style')));
+    return {
+      id: parsed.id,
+      title,
+      subtitle: [category, status].filter(Boolean).join(' · '),
+      cover,
+      coverAspect: 0.71,
+      mediaKind: 'video',
+      url: host + '/voddetail/' + parsed.num + '.html',
+      uploaded: '',
+    };
+  }
+  if (node.matches('.module-search-item')) {
+    const artLink = node.querySelector('a[href*="/artdetail-"]');
+    if (artLink) {
+      const parsed = idsOf(artLink.getAttribute('href'));
+      if (!parsed) return null;
+      const titleNode = node.querySelector('.video-name a') || artLink;
+      const title = String(titleNode.getAttribute('title') || textOf(titleNode) || '').trim() || parsed.num;
+      const category = textOf(node.querySelector('.video-serial'));
+      const cover = absolute(host, imageOf(node));
+      return {
+        id: parsed.id,
+        title,
+        subtitle: category,
+        cover,
+        coverAspect: 0.71,
+        mediaKind: 'article',
+        language: 'zh',
+        url: host + '/artdetail-' + parsed.num + '.html',
+        uploaded: '',
+      };
+    }
+  }
+  return null;
+}
+
+function searchCard(host, node) {
+  const link = node.querySelector('.video-info h3 a[href*="/voddetail/"]') || node.querySelector('a[href*="/voddetail/"]');
+  if (!link) return null;
+  const parsed = idsOf(link.getAttribute('href'));
+  if (!parsed || parsed.module !== 'vod') return null;
+  const title = String(link.getAttribute('title') || textOf(link) || '').trim() || parsed.num;
+  const status = textOf(node.querySelector('.video-serial'));
+  const aux = Array.from(node.querySelectorAll('.video-info-aux .tag-link')).map(textOf).filter(Boolean);
+  const cover = absolute(host, imageOf(node));
+  return {
+    id: parsed.id,
+    title,
+    subtitle: [aux[0], aux[1], aux[2], status].filter(Boolean).join(' · '),
+    cover,
+    coverAspect: 0.71,
+    mediaKind: 'video',
+    url: host + '/voddetail/' + parsed.num + '.html',
+    uploaded: '',
+  };
+}
+
+function episodesOf(doc, num) {
+  const rows = [];
+  const seen = new Set();
+  doc.querySelectorAll('a[href*="/vodplay/"]').forEach(node => {
+    const href = String(node.getAttribute('href') || '');
+    const m = /\/vodplay\/(\d+)-(\d+)-(\d+)\.html/.exec(href);
+    if (!m || m[1] !== String(num)) return;
+    const id = m[2] + '-' + m[3];
+    if (seen.has(id)) return;
+    seen.add(id);
+    const label = textOf(node).replace(/最新$/, '').trim();
+    const title = /第\s*0\d+\s*[集话]/.test(label) ? label : '第' + String(m[3]).padStart(2, '0') + '集';
+    rows.push({id, title, sid: Number(m[2]), nid: Number(m[3]), path: '/vodplay/' + m[1] + '-' + m[2] + '-' + m[3] + '.html'});
+  });
+  rows.sort((a, b) => (a.sid - b.sid) || (a.nid - b.nid));
+  return rows;
+}
+
+function metaOf(doc) {
+  const info = {};
+  doc.querySelectorAll('.video-info-items').forEach(node => {
+    const label = textOf(node.querySelector('.video-info-itemtitle')).replace(/[:：]\s*$/, '');
+    if (!label) return;
+    const value = textOf(node.querySelector('.video-info-content') || node.querySelector('.video-info-item'));
+    info[label] = value.replace(/收起$/, '').trim();
+  });
+  return info;
+}
+
+function tagsOf(doc) {
+  const rows = [];
+  const seen = new Set();
+  doc.querySelectorAll('.video-info-aux a').forEach(node => {
+    const name = textOf(node);
+    if (!name || seen.has(name) || name === '绅士' || /^\d{4}$/.test(name)) return;
+    seen.add(name);
+    rows.push({name, keyword: name});
+  });
+  return rows;
+}
+
+async function loadVod(app, id) {
+  const {html, host} = await fetchHtml(app, '/voddetail/' + id + '.html');
+  const doc = Park.html.parse(html);
+  const h1 = doc.querySelector('h1');
+  if (!h1) throw Park.error('PARSE', '详情页结构异常');
+  const info = metaOf(doc);
+  const aux = Array.from(doc.querySelectorAll('.video-info-aux a')).map(textOf).filter(Boolean);
+  const category = aux[0] || '';
+  const episodes = episodesOf(doc, id);
+  const detail = {
+    id,
+    title: textOf(h1) || id,
+    subtitle: [category, info['备注'], dayOf(info['更新'])].filter(Boolean).join(' · '),
+    cover: absolute(host, imageOf(doc.querySelector('.video-cover')) || (doc.querySelector('meta[property="og:image"]') || {}).content || ''),
+    coverAspect: 0.71,
+    mediaKind: 'video',
+    url: host + '/voddetail/' + id + '.html',
+    description: info['剧情'] || '',
+    uploaded: dayOf(info['更新']),
+    chapters: episodes.length > 1 ? episodes.map(row => ({id: row.id, title: row.title})) : null,
+    singleChapterId: episodes.length ? episodes[0].id : '_',
+  };
+  const tags = tagsOf(doc);
+  if (tags.length) detail.tags = [{namespace: 'tag', label: '标签', tags}];
+  return {time: Date.now(), host, module: 'vod', num: id, kind: 'video', detail, episodes};
+}
+
+function articleBlocks(host, box) {
+  const out = [];
+  if (!box) return out;
+  const pushImage = img => {
+    const src = img.getAttribute('data-src') || img.getAttribute('src') || '';
+    const url = absolute(host, src);
+    if (!url || /\/template\//.test(url)) return;
+    out.push({type: 'image', url});
+  };
+  for (const child of box.children) {
+    const tag = child.tagName ? child.tagName.toLowerCase() : '';
+    if (tag === 'img') {
+      pushImage(child);
+      continue;
+    }
+    const text = String(Park.html.text(child) || '').trim();
+    if (text) out.push({type: 'text', text});
+    child.querySelectorAll('img').forEach(pushImage);
+  }
+  return out;
+}
+
+async function loadArt(app, id) {
+  const {html, host} = await fetchHtml(app, '/artdetail-' + id + '.html');
+  const doc = Park.html.parse(html);
+  const h1 = doc.querySelector('h1');
+  if (!h1) throw Park.error('PARSE', '详情页结构异常');
+  const metaText = textOf(doc.querySelector('.mxone-pannel_bd p'));
+  const dateMatch = /更新[：:]\s*([\d-]+\s+[\d:]+)/.exec(metaText);
+  const uploaded = dateMatch ? dayOf(dateMatch[1]) : '';
+  const links = Array.from(doc.querySelectorAll('a[href*="/arttype/"]')).map(node => ({
+    name: textOf(node),
+    href: String(node.getAttribute('href') || ''),
+  })).filter(row => row.name);
+  const leaf = links.find(row => /\/(?:24|25)\.html/.test(row.href));
+  const category = leaf ? leaf.name : (links[0] ? links[0].name : '');
+  const blocks = articleBlocks(host, doc.querySelector('.news-content'));
+  const firstText = blocks.find(row => row.type === 'text');
+  const og = doc.querySelector('meta[property="og:image"]');
+  const detail = {
+    id: 'artdetail-' + id,
+    title: textOf(h1) || id,
+    subtitle: [category, uploaded].filter(Boolean).join(' · '),
+    cover: absolute(host, (og && og.getAttribute('content')) || imageOf(doc.querySelector('.news-content')) || ''),
+    coverAspect: 0.71,
+    mediaKind: 'article',
+    language: 'zh',
+    url: host + '/artdetail-' + id + '.html',
+    description: firstText ? firstText.text.slice(0, 200) : '',
+    uploaded,
+    chapters: null,
+    singleChapterId: '_',
+    blocks,
+  };
+  return {time: Date.now(), host, module: 'art', num: id, kind: 'article', detail};
+}
+
+async function detailOf(app, rawId) {
+  const parsed = parseId(rawId);
+  if (!parsed) throw Park.error('NOT_FOUND', '作品不存在或已下架');
+  const key = parsed.module === 'art' ? 'artdetail-' + parsed.num : parsed.num;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.time < TTL) return hit;
+  const entry = parsed.module === 'art' ? await loadArt(app, parsed.num) : await loadVod(app, parsed.num);
+  cache.set(key, entry);
+  while (cache.size > LIMIT) cache.delete(cache.keys().next().value);
+  return entry;
+}
+
+function pageResult(items, page, pager, total) {
+  const result = {items, page};
+  if (total) result.total = total;
+  if (pager.totalPages) result.totalPages = pager.totalPages;
+  result.hasNext = pager.hasNext;
+  if (pager.hasNext) result.cursor = String(page + 1);
+  return result;
+}
+
+async function homeFeed(app) {
+  const {html, host} = await fetchHtml(app, '/');
+  const doc = Park.html.parse(html);
+  const nodes = doc.querySelectorAll('.module-item, .module-search-item, .swiper-slide, a.text-list-item');
+  const items = [];
+  const seen = new Set();
+  nodes.forEach(node => {
+    const item = homeVideoCard(host, node);
+    if (!item) return;
+    const key = item.mediaKind + ':' + item.id;
+    if (seen.has(key)) return;
+    seen.add(key);
+    items.push(item);
+  });
+  if (!items.length) throw Park.error('PARSE', '首页结构异常');
+  return {items, page: 1, hasNext: false};
+}
+
+Park.register({
+  key: '1anime',
+  name: '第一动漫',
+  version: '0.1.0',
+  minAppVersion: '0.13.3',
+  apiVersion: 2,
+  type: 'video',
+  category: 'anime',
+  color: '#E5355F',
+  language: 'zh',
+  homepage: 'https://1anime.me',
+  description: '第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放',
+  domains: ['1anime.me', '1anime2026.pro', '1anime2026.com'],
+  linkPatterns: [
+    '(?:1anime\\.me|1anime2026\\.(?:pro|com))/voddetail/(\\d+)\\.html',
+    '(?:1anime\\.me|1anime2026\\.(?:pro|com))/(artdetail-\\d+)\\.html',
+  ],
+  idPattern: '^(?:artdetail-)?\\d+$',
+  idExample: '226',
+  searchHint: '搜索里番、动漫名称或演员（原站搜索只检索影片）',
+  imageHeaders: {'User-Agent': UA},
+  network: {
+    mode: 'auto',
+    vpnHint: true,
+    headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
+  },
+  media: {mode: 'native', scope: 'session', origin: 'https://1anime2026.pro'},
+  defaultFeed: 'home',
+  settings: [{
+    key: 'domain',
+    label: '优先域名',
+    type: 'select',
+    default: 'auto',
+    values: [{value: 'auto', label: '自动选择'}].concat(HOSTS.map(host => ({value: host, label: host.replace('https://', '')}))),
+  }],
+  feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
+
+  async feed(key, request = {}) {
+    const feed = FEEDS.find(row => row.key === key) || FEEDS[0];
+    if (feed.path === 'home') return homeFeed(this);
+    const page = feed.tid === '3' ? 1 : Math.max(1, Math.floor(Number(request.page) || 1));
+    const {html, host} = await fetchHtml(this, feedPath(feed, page));
+    const doc = Park.html.parse(html);
+    const items = [];
+    const seen = new Set();
+    if (feed.kind === 'article') {
+      doc.querySelectorAll('ul.mxone-vodlist__media > li').forEach(node => {
+        const item = articleCard(host, node);
+        if (!item) return;
+        if (seen.has(item.id)) return;
+        seen.add(item.id);
+        items.push(item);
+      });
+    } else {
+      doc.querySelectorAll('.module-item').forEach(node => {
+        const item = videoCard(host, node, 'video');
+        if (!item) return;
+        if (seen.has(item.id)) return;
+        seen.add(item.id);
+        items.push(item);
+      });
+    }
+    if (!items.length) throw Park.error('PARSE', '列表页结构异常');
+    const pager = feed.tid === '3' ? {totalPages: 1, hasNext: false} : pagerOf(doc, page);
+    return pageResult(items, page, pager, totalOf(doc));
+  },
+
+  async search(request = {}) {
+    const keyword = String(request.keyword || '').trim();
+    const page = Math.max(1, Math.floor(Number(request.page) || 1));
+    if (!keyword) return {items: [], page: 1, hasNext: false};
+    const {html} = await fetchHtml(this, searchPath(keyword, page));
+    const doc = Park.html.parse(html);
+    const host = HOSTS[active];
+    const items = [];
+    const seen = new Set();
+    doc.querySelectorAll('.module-search-item').forEach(node => {
+      const item = searchCard(host, node);
+      if (!item) return;
+      if (seen.has(item.id)) return;
+      seen.add(item.id);
+      items.push(item);
+    });
+    return pageResult(items, page, pagerOf(doc, page), 0);
+  },
+
+  async detail(id) {
+    const entry = await detailOf(this, id);
+    return entry.detail;
+  },
+
+  async videos(id, episodeId) {
+    const entry = await detailOf(this, id);
+    if (entry.kind !== 'video') throw Park.error('UNSUPPORTED', '该作品不是视频');
+    const episodes = entry.episodes || [];
+    if (!episodes.length) throw Park.error('UNSUPPORTED', '该作品没有可播放的剧集');
+    const key = String(episodeId == null ? '' : episodeId);
+    let episode = episodes.find(row => row.id === key);
+    if (!episode) {
+      const index = Number(key);
+      if (Number.isInteger(index) && index >= 1) episode = episodes[index - 1];
+    }
+    if (!episode) episode = episodes[0];
+    const {html, host} = await fetchHtml(this, episode.path);
+    const m = /var\s+player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/.exec(html);
+    if (!m) throw Park.error('UNSUPPORTED', '播放页没有可读取的播放器配置');
+    let data;
+    try {
+      data = JSON.parse(m[1]);
+    } catch (error) {
+      throw Park.error('PARSE', '播放器配置解析失败');
+    }
+    if (Number(data.encrypt) === 1) throw Park.error('UNSUPPORTED', '该集播放地址已加密');
+    const url = String(data.url || '').trim();
+    if (!/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
+    if (!/\.m3u8(\?|$)/i.test(url) && !/\.mp4(\?|$)/i.test(url)) {
+      throw Park.error('UNSUPPORTED', '该集只提供网页播放器');
+    }
+    const source = {
+      url,
+      label: '原画',
+      preferred: true,
+      headers: {Referer: host + '/'},
+    };
+    if (/\.m3u8(\?|$)/i.test(url)) source.format = 'hls';
+    return [source];
+  },
+
+  async webVideo(id, episodeId) {
+    const entry = await detailOf(this, id);
+    if (entry.kind === 'video' && entry.episodes && entry.episodes.length) {
+      const key = String(episodeId == null ? '' : episodeId);
+      const episode = entry.episodes.find(row => row.id === key) || entry.episodes[0];
+      return {url: entry.host + episode.path};
+    }
+    return {url: entry.detail.url};
+  },
+});
+})();
