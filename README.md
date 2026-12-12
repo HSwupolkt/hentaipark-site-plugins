@@ -11,26 +11,26 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ## 站点与脚本
 
 
-| 站点 | 所属域 | 脚本 |
-| --- | --- | --- |
-| 夜社 | 成人视频 | [复制](#script-yeshe) |
-| ASMR.ONE | 音声 | [复制](#script-asmrone) |
-| AVBEBE | JAV | [复制](#script-avbebe) |
-| 樱花动漫 | 里番 | [复制](#script-yhdm) |
-| 第一动漫 | 里番 | [复制](#script-1anime) |
-| NiACG | 三次元美图 | [复制](#script-niacg) |
-| XChina | 成人视频 | [复制](#script-xchina) |
-| 18J.TV | 成人视频 | [复制](#script-18j) |
-| 海角网 | 吃瓜 | [复制](#script-hjw01) |
-| 无限臀山 | 成人视频 | [复制](#script-wxts) |
-| 花都影视 | 成人视频 | [复制](#script-hdys) |
-| PigAV | 成人视频 | [复制](#script-pigav) |
-| 爱妃视频 | 成人视频 | [复制](#script-sttjg) |
+| 站点 | 所属域 |
+| --- | --- |
+| 夜社 | 成人视频 |
+| ASMR.ONE | 音声 |
+| AVBEBE | JAV |
+| 樱花动漫 | 里番 |
+| 第一动漫 | 里番 |
+| NiACG | 三次元美图 |
+| XChina | 成人视频 |
+| 18J.TV | 成人视频 |
+| 海角网 | 吃瓜 |
+| 无限臀山 | 成人视频 |
+| 花都影视 | 成人视频 |
+| PigAV | 成人视频 |
+| 爱妃视频 | 成人视频 |
 
 
-## 独立脚本（可一键复制）
+## 独立脚本
 
-GitHub 会在每个代码块右上角显示复制按钮，和上面的聚合索引一致。
+每个站点单独一段，代码块右侧的复制按钮与上面的聚合索引一致。
 
 <a name="script-yeshe"></a>
 ### 夜社
