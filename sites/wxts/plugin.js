@@ -136,7 +136,7 @@ function playerOf(html) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.1.0',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -144,7 +144,7 @@ Park.register({
   color: '#FB8C00',
   language: 'zh',
   homepage: BASE,
-  description: '无限臀山：最新、分类、搜索与 MacCMS 原生 HLS 播放',
+  description: '无限臀山：最新、分类、搜索与浏览器 HLS 播放',
   domains: ['wuxiants773.com'],
   linkPatterns: ['wuxiants773\\.com/index\\.php/vod/play/id/(\\d+)/sid/\\d+/nid/\\d+\\.html'],
   idPattern: '^(\\d+(?:-\\d+-\\d+)?)$',
@@ -155,7 +155,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'browser', scope: 'session', origin: BASE},
   defaultFeed: 'latest',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索视频标题；也可直接粘贴播放页链接',
@@ -210,14 +210,16 @@ Park.register({
     const data = playerOf(html);
     if (!data) throw Park.error('UNSUPPORTED', '播放页没有可读取的播放器配置');
     if (Number(data.encrypt) === 1) throw Park.error('UNSUPPORTED', '该视频播放地址已加密');
-    const url = String(data.url || '').trim();
+    let url = String(data.url || data.video || data.src || '').trim().replace(/&amp;/g, '&');
+    if (url.startsWith('//')) url = 'https:' + url;
+    else if (url.startsWith('/')) url = BASE + url;
+    else if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
     if (!url || !/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该视频没有可用的直链播放地址');
     return [{
       url,
       label: '原画',
       preferred: true,
       ...( /\.m3u8(?:$|\?)/i.test(url) ? {format: 'hls'} : {}),
-      headers: {Referer: BASE + '/'},
     }];
   },
 });

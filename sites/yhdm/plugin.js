@@ -47,6 +47,13 @@ function dayOf(value) {
   return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
 }
 
+function coverOf(row) {
+  const video = row && row.video || {};
+  const value = row && (row.cover_image || row.cover_imagey || row.cover || row.poster || row.image) ||
+    video.cover_image || video.cover || video.poster || video.image || '';
+  return absolute(value);
+}
+
 function toItem(row) {
   const id = String(row && row.id || '').trim();
   if (!/^[0-9a-f]{24}$/i.test(id)) return null;
@@ -56,7 +63,7 @@ function toItem(row) {
     id,
     title: String(row.name || '').trim() || id,
     subtitle: [video.duration, String(row.published_at || '').slice(0, 10)].filter(Boolean).join(' · '),
-    cover: '',
+    cover: coverOf(row),
     coverAspect: 0.75,
     mediaKind: 'video',
     url: BASE + '/video-player/' + id,
@@ -82,7 +89,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.0.1',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -90,7 +97,7 @@ Park.register({
   color: '#F06292',
   language: 'zh',
   homepage: BASE,
-  description: '樱花动漫（里番、同人、3D 动画），支持分类、搜索与在线播放',
+  description: '樱花动漫（里番、同人、3D 动画），按原站分类浏览，支持搜索与在线播放',
   domains: ['yhdmanime.com'],
   linkPatterns: ['yhdmanime\\.com/video-player/([0-9a-f]{24})'],
   idPattern: '^([0-9a-f]{24})$',
@@ -191,7 +198,7 @@ Park.register({
       id: String(content.id),
       title: String(content.name || '').trim() || String(content.id),
       subtitle: [video.duration, dayOf(content.published_at)].filter(Boolean).join(' · '),
-      cover: '',
+      cover: coverOf(content),
       coverAspect: 0.75,
       mediaKind: 'video',
       url: BASE + '/video-player/' + content.id,

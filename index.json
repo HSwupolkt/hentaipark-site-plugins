@@ -13,46 +13,50 @@
       "file": "sites/yeshe/plugin.js",
       "sha256": "ce59eb989ad08b8726d9a5e94488c415cdf694d02cb3950451993774559f69e5",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yeshe/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yeshe/plugin.js",
+      "appDomain": "成人视频"
     },
     {
       "key": "asmrone",
       "name": "ASMR.ONE",
-      "version": "0.0.3",
+      "version": "0.0.4",
       "minAppVersion": "0.13.3",
       "type": "voice",
       "category": "asmr",
       "description": "日本同人音声资料库，支持推荐、搜索、标签筛选、语言/媒体形态筛选与目录播放",
       "file": "sites/asmrone/plugin.js",
-      "sha256": "5bce0f972fc66802c09efe0ac64d2adfad00958c1802e5a9f6d7a9ef5af9a877",
+      "sha256": "7741507166fe1ffab5c7e1be6f10ffb1d9f2ca4fcbd5506ea993a55f9b3bb15a",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/asmrone/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/asmrone/plugin.js",
+      "appDomain": "音声"
     },
     {
       "key": "avbebe",
       "name": "AVBEBE",
-      "version": "0.0.3",
+      "version": "0.1.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "jav",
-      "description": "中文 AV 视频站，支持分类、搜索与直链/网页播放",
+      "description": "中文 AV 视频站，支持原站分类、搜索与直链/网页播放",
       "file": "sites/avbebe/plugin.js",
-      "sha256": "3e531d519da0e6d90968af37a2cd4d8f68953386e3525ec928fca61a25644bea",
+      "sha256": "b4dcd3d6faf3fbfe233ce897df1feb2a0f248e0eba8054690299f6a86126fd09",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/avbebe/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/avbebe/plugin.js",
+      "appDomain": "JAV"
     },
     {
       "key": "yhdm",
       "name": "樱花动漫",
-      "version": "0.0.1",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "anime",
-      "description": "樱花动漫（里番、同人、3D 动画），支持分类、搜索与在线播放",
+      "description": "樱花动漫（里番、同人、3D 动画），按原站分类浏览，支持搜索与在线播放",
       "file": "sites/yhdm/plugin.js",
-      "sha256": "eaf97be0945a5d649fc0045958eb899034f99bfa783cf8f62d0aa3a420e59be3",
+      "sha256": "75e14c3f63796ac49b25b7ddd422845123343876811d66c31a6e8144b94eb101",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yhdm/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/yhdm/plugin.js",
+      "appDomain": "里番"
     },
     {
       "key": "1anime",
@@ -65,111 +69,120 @@
       "file": "sites/1anime/plugin.js",
       "sha256": "7dd1780fa227079140f48ade26a55fd65c8b42f1f99e462f6e297de3d366d4e1",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/1anime/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/1anime/plugin.js",
+      "appDomain": "里番"
     },
     {
       "key": "niacg",
       "name": "NiACG",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "comic",
       "category": "gallery",
-      "description": "NiACG（Xpicvid）：COS、CG、本子、套图与日韩漫画，按原站栏目浏览",
+      "description": "NiACG（Xpicvid）：COS、套图、里番、3D、同人、CG、本本、漫画，按原站主界面栏目浏览",
       "file": "sites/niacg/plugin.js",
-      "sha256": "8fbb69b6e85740cdf2f43358ed2adafbe34e92a28c54e7ba01996ba77f9473b2",
+      "sha256": "2465f179a23374c3e104c28e32875bf476e407600b65d80ebf45628de1e2a2b1",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/niacg/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/niacg/plugin.js",
+      "appDomain": "三次元美图"
     },
     {
       "key": "xchina",
       "name": "XChina",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "description": "XChina 视频：最新与全部视频列表，支持搜索、详情和原生 HLS 播放",
+      "description": "XChina 视频：按原站顶栏与片商分类浏览，支持搜索、详情和浏览器 HLS 播放",
       "file": "sites/xchina/plugin.js",
-      "sha256": "509a329e644d25e8f1855954f51f179e3d963911ad3f782ec065a72e23926d0b",
+      "sha256": "3b26788093a5cd6a31f3c3a4a9634447c09e842cbd16b7d67ff9b40d4bcdc483",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/xchina/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/xchina/plugin.js",
+      "appDomain": "成人视频"
     },
     {
       "key": "18j",
       "name": "18J.TV",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "description": "18J.TV：最新、热门、榜单与分类，支持搜索、短剧选集和 HLS 播放",
+      "description": "18J.TV：最新、短视频、AI短剧、榜单与分类，支持搜索、短剧选集和浏览器 HLS 播放",
       "file": "sites/18j/plugin.js",
-      "sha256": "1f6f62e693335d7571a3afd534d30cbc8b699e53790969737fd85368a29b2324",
+      "sha256": "348cdb1e9f35b26e3cbca2a60abd00caae30fa28b7de6fb6e3c475da2dae11c9",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/18j/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/18j/plugin.js",
+      "appDomain": "成人视频"
     },
     {
       "key": "hjw01",
       "name": "海角网",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
-      "type": "comic",
-      "category": "gallery",
-      "description": "海角网：图文帖子社区，支持分类、搜索、正文图文混排与原图查看",
+      "type": "article",
+      "category": "feed",
+      "description": "海角网：吃瓜帖子社区，按原站侧栏分类浏览，支持搜索、图文正文与视频帖子播放",
       "file": "sites/hjw01/plugin.js",
-      "sha256": "66ab72e761fca2df246682de3eaa3a338d6a8c0a803629733900c801c23bde18",
+      "sha256": "0aa42a41ac972e2ab8cd2e69cffc134a505b2a10f04cd2672fe171718d8142fb",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hjw01/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hjw01/plugin.js",
+      "appDomain": "吃瓜"
     },
     {
       "key": "wxts",
       "name": "无限臀山",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "description": "无限臀山：最新、分类、搜索与 MacCMS 原生 HLS 播放",
+      "description": "无限臀山：最新、分类、搜索与浏览器 HLS 播放",
       "file": "sites/wxts/plugin.js",
-      "sha256": "efc2e8213b47d2c063a279d8c26a75593af403a658892477be87ae98038cd150",
+      "sha256": "e2f1676cb4ce8be43cce3f8d056ddc2c1cf341e09a06dec8730b33943f203c9d",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/wxts/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/wxts/plugin.js",
+      "appDomain": "成人视频"
     },
     {
       "key": "hdys",
       "name": "花都影视",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "description": "花都影视：最新、国产、中文字幕、无字幕、动漫与欧美分类，支持搜索和 HLS 播放",
+      "description": "花都影视：最新、国产、中文字幕、无字幕、动漫与欧美分类，支持搜索和浏览器 HLS 播放",
       "file": "sites/hdys/plugin.js",
-      "sha256": "b298ef0d5d758b1206b3fbc284b38a8e7aa4a11a0b0997bac6647cc180e4bba7",
+      "sha256": "360b0cc5d1d1da32bbea67c412ad8aa5bfc6b27991f9e243da14339ec35ce3b8",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hdys/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/hdys/plugin.js",
+      "appDomain": "成人视频"
     },
     {
       "key": "pigav",
       "name": "PigAV",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "description": "PigAV：PeerTube 视频站，支持最近更新、播放量、点赞与时长排序、搜索和 HLS 播放",
+      "description": "PigAV：PeerTube 视频站，按站点分类与排序浏览，支持搜索和浏览器 HLS 播放",
       "file": "sites/pigav/plugin.js",
-      "sha256": "85ca1f7afaf9fdee1cfb3e665101ab5dcafe3c082d7659834f17d3dd9e6f891f",
+      "sha256": "c03cf7a2c872d6fc707123e907474bf7624430451c82cc88d63420f1d108771d",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/pigav/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/pigav/plugin.js",
+      "appDomain": "成人视频"
     },
     {
       "key": "sttjg",
       "name": "爱妃视频",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "description": "爱妃视频：国产、传媒、无码、字幕、欧美等 16 个分类，支持搜索和 HLS 播放",
+      "description": "爱妃视频：网站首页、国产、日本、欧美、字幕、尤爱、女神、红颜、尤物等 20 个分类，支持搜索和浏览器 HLS 播放",
       "file": "sites/sttjg/plugin.js",
-      "sha256": "157232c19d94bea4eae2f97ef9b5a5a3ab9a56433578b4ae5daf96c22e766854",
+      "sha256": "392cd412301841d1e67191a540b1728b3e83ecf896361697f0365f19586ed8d4",
       "apiVersion": 2,
-      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/sttjg/plugin.js"
+      "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/main/sites/sttjg/plugin.js",
+      "appDomain": "成人视频"
     }
   ]
 }

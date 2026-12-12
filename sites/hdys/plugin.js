@@ -81,32 +81,58 @@ function pagePath(feed, page) {
   return feed.path.replace(/\.html$/, '/page/' + page + '.html');
 }
 function playerOf(html) {
-  let m = /var\s+player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/.exec(html);
-  if (m) {
-    try { return JSON.parse(m[1]); } catch (_) {}
+  const text = String(html || '');
+  const configs = [
+    /(?:var|let|const|window\.)\s*player_aaaa\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/,
+    /(?:var|let|const|window\.)\s*MacPlayerConfig\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/,
+    /(?:var|let|const|window\.)\s*player_aaaa\s*=\s*(\{[\s\S]*?\})\s*;?\s*(?:<\/script>|$)/,
+  ];
+  for (const pattern of configs) {
+    const m = pattern.exec(text);
+    if (!m) continue;
+    try {
+      const data = JSON.parse(m[1].replace(/\\\//g, '/'));
+      if (data && (data.url || data.video || data.src)) return data;
+    } catch (_) {}
   }
-  m = /const\s+source\s*=\s*["']([^"']+)["']/.exec(html);
+  let m = /(?:const|let|var)\s+source\s*=\s*["']([^"']+)["']/.exec(text);
   if (m) return {url: m[1]};
-  m = /"url"\s*:\s*"([^"]+\.(?:m3u8|mp4)[^"]*)"/i.exec(html);
-  return m ? {url: m[1].replace(/\\\//g, '/')} : null;
+  m = /["'](?:url|video|src|playUrl)["']\s*:\s*["']([^"']+\.(?:m3u8|mp4)[^"']*)["']/i.exec(text);
+  if (m) return {url: m[1].replace(/\\\//g, '/')};
+  m = /<video[^>]+src=["']([^"']+)["']/i.exec(text) || /<source[^>]+src=["']([^"']+)["']/i.exec(text);
+  if (m) return {url: m[1].replace(/&amp;/g, '&')};
+  return null;
+}
+function blockedPage(html) {
+  const text = String(html || '');
+  return /请求被禁止访问|Access denied|Just a moment|cf-chl|Cloudflare Ray ID|验证您是人类|安全验证|人机验证|403 Forbidden/i.test(text) ||
+    (/<title>[^<]*(?:Cloudflare|Attention Required|Just a moment)/i.test(text));
 }
 async function getHtml(app, path) {
   let lastError = null;
+  let sawBlock = false;
+  let blockUrl = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     for (const base of BASES) {
-      try {
-        const html = await app.http.text(base + path, {
-          timeout: 20000,
-          headers: {'User-Agent': UA, Referer: base + '/', Accept: 'text/html,application/xhtml+xml'},
-        });
-        if (html && html.length > 80 && !/请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) return html;
-      } catch (error) {
-        lastError = error;
-        if (error && error.code === 'NOT_FOUND') continue;
+      for (const mode of (attempt === 0 ? ['native'] : ['native', 'browser'])) {
+        try {
+          const html = await app.http.text(base + path, {
+            timeout: 25000,
+            mode,
+            headers: {'User-Agent': UA, Referer: base + '/', Accept: 'text/html,application/xhtml+xml'},
+          });
+          if (html && html.length > 80 && !blockedPage(html)) return html;
+          if (html && blockedPage(html)) { sawBlock = true; blockUrl = base + path; }
+        } catch (error) {
+          lastError = error;
+          if (error && error.code === 'NOT_FOUND') continue;
+          if (error && /CLOUDFLARE|CONFIRM_REQUIRED/i.test(String(error.code || ''))) { sawBlock = true; blockUrl = base + path; }
+        }
       }
     }
     if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
   }
+  if (sawBlock) throw Park.error('CLOUDFLARE', '站点要求人机验证，请在应用内打开验证页后重试', {url: blockUrl});
   if (lastError && lastError.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '视频不存在或已下架');
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
@@ -114,7 +140,7 @@ async function getHtml(app, path) {
 Park.register({
   key: 'hdys',
   name: '花都影视',
-  version: '0.1.0',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -122,7 +148,7 @@ Park.register({
   color: '#43A047',
   language: 'zh',
   homepage: PAGE_ORIGIN,
-  description: '花都影视：最新、国产、中文字幕、无字幕、动漫与欧美分类，支持搜索和 HLS 播放',
+  description: '花都影视：最新、国产、中文字幕、无字幕、动漫与欧美分类，支持搜索和浏览器 HLS 播放',
   domains: ['huaduys.org', 'huaduzy.com'],
   linkPatterns: ['huadu(?:ys\\.org|zy\\.com)/voddetail/?(\\d+)\\.html', 'huadu(?:ys\\.org|zy\\.com)/vodplay/(\\d+)-\\d+-\\d+\\.html'],
   idPattern: '^(\\d+)$',
@@ -133,7 +159,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: PAGE_ORIGIN + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: PAGE_ORIGIN},
+  media: {mode: 'browser', scope: 'session', origin: PAGE_ORIGIN},
   defaultFeed: 'latest',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索片名、番号或演员',
@@ -216,15 +242,27 @@ Park.register({
     const data = playerOf(html);
     if (!data) throw Park.error('UNSUPPORTED', '播放页没有可读取的播放器配置');
     if (Number(data.encrypt) === 1) throw Park.error('UNSUPPORTED', '该视频播放地址已加密');
-    const url = String(data.url || '').trim();
+    let url = String(data.url || data.video || data.src || '').trim().replace(/&amp;/g, '&');
+    if (url.startsWith('//')) url = 'https:' + url;
+    else if (url.startsWith('/')) url = PAGE_ORIGIN + url;
+    else if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
     if (!url || !/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该视频没有可用的直链播放地址');
     return [{
       url,
       label: '原画',
       preferred: true,
       ...( /\.m3u8(?:$|\?)/i.test(url) ? {format: 'hls'} : {}),
-      headers: {Referer: PAGE_ORIGIN + '/'},
     }];
+  },
+
+  async webVideo(id, episodeId) {
+    let ep = String(episodeId == null ? '' : episodeId);
+    if (!/^\d+-\d+-\d+$/.test(ep)) ep = String(id || '').trim() + '-1-1';
+    return {
+      url: PAGE_ORIGIN + '/vodplay/' + ep + '.html',
+      navigationDomains: ['huaduys.org', 'huaduzy.com'],
+      frameDomains: ['huaduys.org', 'huaduzy.com'],
+    };
   },
 });
 })();

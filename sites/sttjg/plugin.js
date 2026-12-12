@@ -7,13 +7,14 @@
 const BASE = 'https://sttjg.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FEEDS = [
+  {key: 'home', label: '网站首页', tid: ''},
   {key: 'cn', label: '国产视频', tid: '1'},
   {key: 'beauty', label: '美女正妹', tid: '2'},
   {key: 'studio', label: '传媒映画', tid: '3'},
   {key: 'tanhua', label: '国产探花', tid: '4'},
-  {key: 'uncensored', label: '无码精选', tid: '5'},
+  {key: 'japan', label: '日本精选', tid: '5'},
   {key: 'subtitle', label: '中文字幕', tid: '6'},
-  {key: 'west', label: '欧美专区', tid: '7'},
+  {key: 'west', label: '欧美精选', tid: '7'},
   {key: 'self', label: '自拍偷拍', tid: '8'},
   {key: 'creampie', label: '强制中出', tid: '9'},
   {key: 'leak', label: '吃瓜黑料', tid: '10'},
@@ -23,6 +24,10 @@ const FEEDS = [
   {key: 'live', label: '美女直播', tid: '14'},
   {key: 'movie', label: '伦理电影', tid: '15'},
   {key: 'anime', label: '动漫番剧', tid: '16'},
+  {key: 'youai', label: '尤爱视频', tid: '17'},
+  {key: 'goddess', label: '女神视频', tid: '18'},
+  {key: 'red', label: '红颜视频', tid: '19'},
+  {key: 'stunner', label: '尤物视频', tid: '20'},
 ];
 
 function textOf(node) {
@@ -132,7 +137,7 @@ async function listPage(app, path) {
 Park.register({
   key: 'sttjg',
   name: '爱妃视频',
-  version: '0.1.0',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -140,7 +145,7 @@ Park.register({
   color: '#AB47BC',
   language: 'zh',
   homepage: BASE,
-  description: '爱妃视频：国产、传媒、无码、字幕、欧美等 16 个分类，支持搜索和 HLS 播放',
+  description: '爱妃视频：网站首页、国产、日本、欧美、字幕、尤爱、女神、红颜、尤物等 20 个分类，支持搜索和浏览器 HLS 播放',
   domains: ['sttjg.com'],
   linkPatterns: ['sttjg\\.com/play/(\\d+)\\.html'],
   idPattern: '^(\\d+)$',
@@ -151,8 +156,8 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
-  defaultFeed: 'cn',
+  media: {mode: 'browser', scope: 'session', origin: BASE},
+  defaultFeed: 'home',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索片名、番号或演员',
 
@@ -213,7 +218,6 @@ Park.register({
       label: '原画',
       preferred: true,
       ...( /\.m3u8(?:$|\?)/i.test(url) ? {format: 'hls'} : {}),
-      headers: {Referer: BASE + '/'},
     }];
   },
 });

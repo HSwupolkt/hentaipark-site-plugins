@@ -7,6 +7,8 @@ const BASE = 'https://18j.tv';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FEEDS = [
   {key: 'new', label: '最新', path: '/label/new/'},
+  {key: 'short', label: '短视频', path: '/t/9/'},
+  {key: 'ai', label: 'AI短剧', path: '/t/36/'},
   {key: 'hot', label: '热门', path: '/label/hot/by/time/'},
   {key: 'day', label: '日榜', path: '/label/hot/by/hits_day/'},
   {key: 'week', label: '周榜', path: '/label/hot/by/hits_week/'},
@@ -125,7 +127,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.1.0',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -133,7 +135,7 @@ Park.register({
   color: '#E53935',
   language: 'zh',
   homepage: BASE,
-  description: '18J.TV：最新、热门、榜单与分类，支持搜索、短剧选集和 HLS 播放',
+  description: '18J.TV：最新、短视频、AI短剧、榜单与分类，支持搜索、短剧选集和浏览器 HLS 播放',
   domains: ['18j.tv', 'www.18j.tv'],
   linkPatterns: ['18j\\.tv/voddetail/(\\d+)/', '18j\\.tv/v/(\\d+)(?:-\\d+-\\d+)?/'],
   idPattern: '^(\\d+)$',
@@ -144,7 +146,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'browser', scope: 'session', origin: BASE},
   defaultFeed: 'new',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索视频标题、演员或标签；支持短剧多集',
@@ -227,7 +229,7 @@ Park.register({
     const url = mediaOf(html);
     if (!url || !/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
     const format = formatOf(url);
-    return [{url, label: '原画', preferred: true, ...(format ? {format} : {}), headers: {Referer: BASE + '/'}}];
+    return [{url, label: '原画', preferred: true, ...(format ? {format} : {})}];
   },
 });
 })();

@@ -3,7 +3,7 @@
 
 // AVBEBE（WordPress / JNews）：分类页 /archives/category/{slug}/page/{n}、详情 /archives/{id}、
 // 搜索 /?s={关键词}。播放器有 aiovg 直链、flowplayer（data-item 多集）、mp4 与 hgcloud iframe 四种。
-const BASE = 'https://avbebe.com';
+const BASE = 'https://avbebe.org';
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
 const TTL = 10 * 60 * 1000;
 const LIMIT = 8;
@@ -27,9 +27,9 @@ const cache = new Map();
 function absolute(href) {
   const text = String(href || '').trim();
   if (!text || text.startsWith('data:')) return '';
-  if (text.startsWith('//')) return 'https:' + text;
-  if (/^https:\/\//i.test(text)) return text;
-  if (/^http:\/\//i.test(text)) return text.replace(/^http:/i, 'https:');
+  if (text.startsWith('//')) return 'https:' + text.replace(/^(?:www\.)?avbebe\.com(?=\/|$)/i, 'avbebe.org');
+  if (/^https:\/\//i.test(text)) return text.replace(/^https:\/\/(?:www\.)?avbebe\.com(?=\/|$)/i, 'https://avbebe.org');
+  if (/^http:\/\//i.test(text)) return text.replace(/^http:/i, 'https:').replace(/^https:\/\/(?:www\.)?avbebe\.com(?=\/|$)/i, 'https://avbebe.org');
   if (text.startsWith('/')) return BASE + text;
   return BASE + '/' + text.replace(/^\.?\//, '');
 }
@@ -162,6 +162,7 @@ function parseEpisodes(doc) {
     const quality = Number((/(\d{3,4})\s*[pP]?/.exec(label || '') || [])[1]) || 0;
     return {url: target, format, ...(quality ? {quality, label: quality + 'P'} : {})};
   };
+  const sourceRank = source => /(^|\.)52cute\.com$/i.test(hostOf(source.url)) ? 2 : (/(^|\.)cdn2020\.com$/i.test(hostOf(source.url)) ? 0 : 1);
 
   // 1. flowplayer：每个 data-item 是一集，sources 里可能有多个清晰度。
   const items = doc.querySelectorAll('[data-item]');
@@ -181,6 +182,7 @@ function parseEpisodes(doc) {
     if (!data || !Array.isArray(data.sources)) continue;
     const sources = data.sources.map(src => sourceOf(src && src.src, src && (src.label || src.resolution || src.size))).filter(Boolean);
     if (!sources.length) continue;
+    sources.sort((a, b) => sourceRank(b) - sourceRank(a));
     index += 1;
     add({title: String(data.title || data.name || ('第' + String(index).padStart(2, '0') + '集')), sources});
   }
@@ -191,7 +193,7 @@ function parseEpisodes(doc) {
     const src = sourceOf(el.getAttribute('src'), el.getAttribute('size') || el.getAttribute('label') || el.getAttribute('res') || '');
     if (src && !sources.some(row => row.url === src.url)) sources.push(src);
   }
-  if (sources.length) add({title: episodes.length ? '其他线路' : '正片', sources});
+  if (sources.length) { sources.sort((a, b) => sourceRank(b) - sourceRank(a)); add({title: episodes.length ? '其他线路' : '正片', sources}); }
 
   // 3. iframe：只有确实没解析出直链时才用，交给应用内网页播放。
   if (!episodes.length) {
@@ -217,7 +219,7 @@ function toChapters(episodes) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.0.3',
+  version: '0.1.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -225,9 +227,9 @@ Park.register({
   color: '#C2185B',
   language: 'zh',
   homepage: BASE,
-  description: '中文 AV 视频站，支持分类、搜索与直链/网页播放',
-  domains: ['avbebe.com'],
-  linkPatterns: ['avbebe\\.com/archives/(\\d[0-9a-z-]{0,63})'],
+  description: '中文 AV 视频站，支持原站分类、搜索与直链/网页播放',
+  domains: ['avbebe.org', 'avbebe.com'],
+  linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
   imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
@@ -236,7 +238,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, 'Referer': BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'native', scope: 'session', origin: BASE, domains: ['52cute.com', 'avbebe.org']},
   defaultFeed: 'new',
   feeds: [
     {key: 'new', label: '新番'},
@@ -316,6 +318,7 @@ Park.register({
       ...(src.quality ? {quality: src.quality, label: src.label} : {label: '原画'}),
       url: src.url,
       format: src.format === 'hls' ? 'hls' : src.format,
+      headers: {Referer: BASE},
     }));
     if (!list.length) throw Park.error('UNSUPPORTED', '需要在网页中播放');
     list.sort((a, b) => (b.quality || 0) - (a.quality || 0));
@@ -328,11 +331,11 @@ Park.register({
     const index = Number(episodeId);
     const episode = Number.isInteger(index) && index >= 0 && index < episodes.length ? episodes[index] : episodes[0];
     const url = episode && episode.page ? episode.page : workUrl(id);
-    const host = hostOf(url) || 'avbebe.com';
+    const host = hostOf(url) || 'avbebe.org';
     return {
       url,
-      navigationDomains: host === 'avbebe.com' ? ['avbebe.com'] : [host, 'avbebe.com'],
-      frameDomains: host === 'avbebe.com' ? ['avbebe.com'] : [host, 'avbebe.com'],
+      navigationDomains: host === 'avbebe.org' ? ['avbebe.org', 'avbebe.com'] : [host, 'avbebe.org', 'avbebe.com'],
+      frameDomains: host === 'avbebe.org' ? ['avbebe.org', 'avbebe.com'] : [host, 'avbebe.org', 'avbebe.com'],
     };
   },
 

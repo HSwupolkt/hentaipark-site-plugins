@@ -7,7 +7,21 @@ const BASE = 'https://xchina.co';
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 const FEEDS = [
   {key: 'latest', label: '最新', path: '/'},
-  {key: 'videos', label: '全部视频', path: '/videos.html'},
+  {key: 'videos', label: '成人影片', path: '/videos.html'},
+  {key: 'trend', label: '热门趋势', path: '/trend.html'},
+  {key: 'amateur', label: '全部自拍', path: '/amateurs.html'},
+  {key: 'censored', label: '有码AV', path: '/videos/series-6395aba3deb74.html'},
+  {key: 'uncensored', label: '无码AV', path: '/videos/series-6395ab7fee104.html'},
+  {key: 'madou', label: '麻豆传媒', path: '/videos/series-5f904550b8fcc.html'},
+  {key: 'tangxin', label: '糖心Vlog', path: '/videos/series-61014080dbfde.html'},
+  {key: 'tianmei', label: '天美传媒', path: '/videos/series-60153c49058ce.html'},
+  {key: 'jingdong', label: '精东影业', path: '/videos/series-60126bcfb97fa.html'},
+  {key: 'xiangjiao', label: '香蕉视频', path: '/videos/series-65e5f74e4605c.html'},
+  {key: 'xingba', label: '杏吧原版', path: '/videos/series-6072997559b46.html'},
+  {key: 'pans', label: 'PANS视频', path: '/videos/series-63963186ae145.html'},
+  {key: 'avtalk', label: 'AV解说', path: '/videos/series-6608638e5fcf7.html'},
+  {key: 'hotdance', label: '热舞', path: '/videos/series-64edbeccedb2e.html'},
+  {key: 'china51', label: '51吃瓜', path: '/videos/series-671dd88d06dd3.html'},
 ];
 
 function textOf(node) {
@@ -72,19 +86,35 @@ function mediaOf(html) {
   m = /https?:\/\/[^"'<>\\\s]+(?:\.m3u8|m3u8\.php)[^"'<>\\\s]*/i.exec(html);
   return m ? m[0].replace(/\\\//g, '/') : '';
 }
+function blockedPage(html) {
+  const text = String(html || '');
+  return /Access from your IP address has been denied|Access denied|Just a moment|cf-chl|Cloudflare Ray ID|验证您是人类|安全验证|人机验证|请求被禁止访问/i.test(text) ||
+    (/<title>[^<]*(?:Cloudflare|Attention Required|Just a moment)/i.test(text));
+}
 async function getHtml(app, path) {
-  let html;
-  try {
-    html = await app.http.text(BASE + path, {
-      timeout: 20000,
-      headers: {'User-Agent': UA, Referer: BASE + '/', Accept: 'text/html,application/xhtml+xml'},
-    });
-  } catch (error) {
-    if (error && error.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '视频不存在或已下架');
-    throw Park.error('NETWORK', '网络连接失败，请稍后重试');
+  let lastError = null;
+  let sawBlock = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (const mode of (attempt === 0 ? ['native'] : ['native', 'browser'])) {
+      try {
+        const html = await app.http.text(BASE + path, {
+          timeout: 25000,
+          mode,
+          headers: {'User-Agent': UA, Referer: BASE + '/', Accept: 'text/html,application/xhtml+xml'},
+        });
+        if (html && html.length > 80 && !blockedPage(html)) return html;
+        if (html && blockedPage(html)) sawBlock = true;
+      } catch (error) {
+        lastError = error;
+        if (error && error.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '视频不存在或已下架');
+        if (error && /CLOUDFLARE|CONFIRM_REQUIRED/i.test(String(error.code || ''))) sawBlock = true;
+      }
+    }
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 800));
   }
-  if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
-  return html;
+  if (sawBlock) throw Park.error('CLOUDFLARE', '站点拒绝了当前网络访问，请更换网络或在应用内完成验证后重试', {url: BASE + path});
+  if (lastError && lastError.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '视频不存在或已下架');
+  throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
 function parseDetail(html, id) {
   const doc = Park.html.parse(html);
@@ -109,7 +139,7 @@ function parseDetail(html, id) {
 Park.register({
   key: 'xchina',
   name: 'XChina',
-  version: '0.1.0',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -117,7 +147,7 @@ Park.register({
   color: '#D81B60',
   language: 'zh',
   homepage: BASE,
-  description: 'XChina 视频：最新与全部视频列表，支持搜索、详情和原生 HLS 播放',
+  description: 'XChina 视频：按原站顶栏与片商分类浏览，支持搜索、详情和浏览器 HLS 播放',
   domains: ['xchina.co', 'www.xchina.co'],
   linkPatterns: ['xchina\\.co/video/id-(\\d+)\\.html'],
   idPattern: '^(\\d+)$',
@@ -128,7 +158,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'browser', scope: 'session', origin: BASE},
   defaultFeed: 'latest',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索视频标题、模特或标签',
@@ -190,7 +220,6 @@ Park.register({
       label: '原画',
       preferred: true,
       ...(format ? {format} : {}),
-      headers: {Referer: BASE + '/'},
     }];
   },
 });

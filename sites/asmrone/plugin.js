@@ -107,17 +107,17 @@ function languageOf(work) {
   ].filter(Boolean).join(' ');
   if (/(中文配音|汉语配音|中文语音|国语配音|中配版|中配)/.test(blob)) return 'chineseSpoken';
   if (/^(zh|cn|chs|chinese)$/i.test(String((work && (work.language || work.lang)) || ''))) return 'chineseSpoken';
-  if (flag(work && work.has_subtitle)) return 'chineseSubtitled';
+  if (flag(work && (work.has_subtitle || work.hasSubtitle || work.subtitle || work.subtitled))) return 'chineseSubtitled';
   return 'foreignOriginal';
 }
 
 function mediaFormOf(work) {
   const type = String((work && (work.type || work.work_type || work.media_type || work.mediaType)) || '').toLowerCase();
-  const hasVideo = flag(work && work.has_video) || flag(work && work.hasVideo) || flag(work && work.is_video) || flag(work && work.isVideo);
+  const hasVideo = flag(work && work.has_video) || flag(work && work.hasVideo) || flag(work && work.is_video) || flag(work && work.isVideo) || flag(work && work.video) || flag(work && work.movie);
   const hasAudio = flag(work && work.has_audio) || flag(work && work.hasAudio);
   const tags = Array.isArray(work && work.tags) ? work.tags : [];
   const blob = [work && work.title, ...tags.map(tag => tag && tag.name)].filter(Boolean).join(' ');
-  if (hasVideo || /video/.test(type) || /视频版|带视频|视频作品|音画/.test(blob)) {
+  if (hasVideo || /video/.test(type) || /视频版|带视频|视频作品|音画|動画|动画影片/.test(blob)) {
     if (hasAudio || /音画|音频.*视频|视频.*音频/.test(blob)) return 'mixed';
     return 'videoOnly';
   }
@@ -146,7 +146,7 @@ function workItem(work, base) {
     uploaded: String(work.release || work.create_date || ''),
     ...(Number.isFinite(rate) && rate > 0 ? {rating: Math.round(rate * 100) / 100} : {}),
     ...(Number.isFinite(duration) && duration > 0 ? {duration} : {}),
-    ...(work.has_subtitle === true ? {badge: '字幕', badgeColor: '#2E7D32'} : {}),
+    ...(flag(work.has_subtitle || work.hasSubtitle || work.subtitle || work.subtitled) ? {badge: '字幕', badgeColor: '#2E7D32'} : {}),
     tags: entries.length
       ? [{namespace: 'tag', label: '标签', tags: entries.map(tag => ({name: tag.label, keyword: '$tag:' + tag.key + '$'}))}]
       : [],
@@ -336,7 +336,7 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.3',
+  version: '0.0.4',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',

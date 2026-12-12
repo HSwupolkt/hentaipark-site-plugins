@@ -7,19 +7,18 @@
 const BASE = 'https://www.niacg.com';
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 const FEEDS = [
-  {key: 'latest', label: '最新', classid: 9},
   {key: 'cos', label: 'COS', classid: 1},
-  {key: 'cg', label: 'CG', classid: 2},
-  {key: 'doujin', label: '本子', classid: 3},
   {key: 'set', label: '套图', classid: 4},
+  {key: 'anime', label: '里番', classid: 19},
+  {key: '3d', label: '3D', classid: 20},
+  {key: 'doujin', label: '同人', classid: 21},
+  {key: 'cg', label: 'CG', classid: 2},
+  {key: 'book', label: '本本', classid: 3},
   {key: 'comic', label: '漫画', classid: 12},
-  {key: 'jp', label: '日漫', classid: 14},
-  {key: 'kr', label: '韩漫', classid: 15},
-  {key: 'gallery', label: '画廊', classid: 22},
 ];
-const CLASS_NAMES = {1: 'COS', 2: 'CG', 3: '本子', 4: '套图', 9: '最新', 12: '漫画', 14: '日漫', 15: '韩漫', 22: '画廊'};
-const SERIES = new Set([14, 15]);
-const IMAGE_CLASSES = new Set([1, 2, 3, 4, 9, 12, 14, 15, 22]);
+const CLASS_NAMES = {1: 'COS', 2: 'CG', 3: '本本', 4: '套图', 12: '漫画', 19: '里番', 20: '3D', 21: '同人'};
+const SERIES = new Set();
+const IMAGE_CLASSES = new Set([1, 2, 3, 4, 12, 19, 20, 21]);
 
 function textOf(node) {
   if (node == null) return '';
@@ -171,7 +170,7 @@ async function getDoc(app, path) {
 Park.register({
   key: 'niacg',
   name: 'NiACG',
-  version: '0.1.0',
+  version: '0.2.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'comic',
@@ -179,7 +178,7 @@ Park.register({
   color: '#7E57C2',
   language: 'zh',
   homepage: BASE,
-  description: 'NiACG（Xpicvid）：COS、CG、本子、套图与日韩漫画，按原站栏目浏览',
+  description: 'NiACG（Xpicvid）：COS、套图、里番、3D、同人、CG、本本、漫画，按原站主界面栏目浏览',
   domains: ['niacg.com', 'xpicvid.com', 'xunge.cyou'],
   linkPatterns: ['(?:niacg\\.com|xpicvid\\.com)/((?:moehome|showinfo|moeupup)-\\d+-\\d+(?:-0)?)\\.html'],
   idPattern: '^((?:moehome|showinfo|moeupup)-\\d+-\\d+(?:-0)?)$',
@@ -190,7 +189,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  defaultFeed: 'latest',
+  defaultFeed: 'cos',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索作品名、标签；也可直接粘贴 moehome / showinfo / moeupup 链接',
 
@@ -235,7 +234,7 @@ Park.register({
     let title = textOf(h1);
     if (!title) {
       const t = doc.querySelector('title');
-      title = textOf(t).replace(/\s+(日漫|韩漫|COS|CG|本子|套图|画廊|最新|漫画)\s*$/, '');
+      title = textOf(t).replace(/\s+(日漫|韩漫|COS|CG|本子|本本|套图|画廊|最新|漫画|里番|3D|同人)\s*$/, '');
     }
     if (!title) throw Park.error('NOT_FOUND', '作品不存在或已下架');
     const tags = tagsOf(doc);
