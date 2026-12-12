@@ -13,20 +13,128 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 | 站点 | 所属域 | 脚本 |
 | --- | --- | --- |
-| 夜社 | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yeshe/plugin.js` |
-| ASMR.ONE | 音声 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/asmrone/plugin.js` |
-| AVBEBE | JAV | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/avbebe/plugin.js` |
-| 樱花动漫 | 里番 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yhdm/plugin.js` |
-| 第一动漫 | 里番 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/1anime/plugin.js` |
-| NiACG | 三次元美图 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/niacg/plugin.js` |
-| XChina | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/xchina/plugin.js` |
-| 18J.TV | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/18j/plugin.js` |
-| 海角网 | 吃瓜 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/hjw01/plugin.js` |
-| 无限臀山 | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/wxts/plugin.js` |
-| 花都影视 | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/hdys/plugin.js` |
-| PigAV | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/pigav/plugin.js` |
-| 爱妃视频 | 成人视频 | `https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/sttjg/plugin.js` |
+| 夜社 | 成人视频 | [复制](#script-yeshe) |
+| ASMR.ONE | 音声 | [复制](#script-asmrone) |
+| AVBEBE | JAV | [复制](#script-avbebe) |
+| 樱花动漫 | 里番 | [复制](#script-yhdm) |
+| 第一动漫 | 里番 | [复制](#script-1anime) |
+| NiACG | 三次元美图 | [复制](#script-niacg) |
+| XChina | 成人视频 | [复制](#script-xchina) |
+| 18J.TV | 成人视频 | [复制](#script-18j) |
+| 海角网 | 吃瓜 | [复制](#script-hjw01) |
+| 无限臀山 | 成人视频 | [复制](#script-wxts) |
+| 花都影视 | 成人视频 | [复制](#script-hdys) |
+| PigAV | 成人视频 | [复制](#script-pigav) |
+| 爱妃视频 | 成人视频 | [复制](#script-sttjg) |
 
+
+## 独立脚本（可一键复制）
+
+GitHub 会在每个代码块右上角显示复制按钮，和上面的聚合索引一致。
+
+<a id="script-yeshe"></a>
+### 夜社
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yeshe/plugin.js
+```
+
+<a id="script-asmrone"></a>
+### ASMR.ONE
+所属域：音声
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/asmrone/plugin.js
+```
+
+<a id="script-avbebe"></a>
+### AVBEBE
+所属域：JAV
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/avbebe/plugin.js
+```
+
+<a id="script-yhdm"></a>
+### 樱花动漫
+所属域：里番
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yhdm/plugin.js
+```
+
+<a id="script-1anime"></a>
+### 第一动漫
+所属域：里番
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/1anime/plugin.js
+```
+
+<a id="script-niacg"></a>
+### NiACG
+所属域：三次元美图
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/niacg/plugin.js
+```
+
+<a id="script-xchina"></a>
+### XChina
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/xchina/plugin.js
+```
+
+<a id="script-18j"></a>
+### 18J.TV
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/18j/plugin.js
+```
+
+<a id="script-hjw01"></a>
+### 海角网
+所属域：吃瓜
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/hjw01/plugin.js
+```
+
+<a id="script-wxts"></a>
+### 无限臀山
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/wxts/plugin.js
+```
+
+<a id="script-hdys"></a>
+### 花都影视
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/hdys/plugin.js
+```
+
+<a id="script-pigav"></a>
+### PigAV
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/pigav/plugin.js
+```
+
+<a id="script-sttjg"></a>
+### 爱妃视频
+所属域：成人视频
+
+```text
+https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/sttjg/plugin.js
+```
 
 ## 目录结构
 
