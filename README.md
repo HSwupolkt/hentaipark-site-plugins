@@ -81,6 +81,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ```text
 .
 ├── index.json          # 聚合索引，包含全部站点
+├── AUDIT.md            # 最近一次真实审计快照
 ├── sites/
 │   ├── engines.json    # 同引擎模板映射（仅记录真正重复的引擎）
 │   ├── yeshe/plugin.js
@@ -128,7 +129,7 @@ PARK_APP=/path/to/HentaiPark npm run audit
 PARK_APP=/path/to/HentaiPark node tools/audit.mjs --only=yeshe,1anime --allow-fail
 ```
 
-审计会真实走“列表 → 封面 → 详情 → 播放/章节 → 搜索”，结果写入 `sites/audit.json`。离线测试通过不等于站点当前可访问，发布前仍应以真实审计结果为准。
+审计会真实走“列表 → 封面 → 详情 → 播放/章节 → 搜索”，结果写入 `sites/audit.json`；最近一次结果见 [`AUDIT.md`](AUDIT.md)。离线测试通过不等于站点当前可访问，发布前仍应以真实审计结果为准。
 
 ## 网络说明
 
