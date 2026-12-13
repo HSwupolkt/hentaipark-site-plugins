@@ -61,6 +61,11 @@ for (const [key, defaultHost] of [['yeshe', 'https://yeshezy2.com'], ['1anime', 
   assert.ok(auto.seen[0].startsWith(defaultHost), key + ' 自动模式先走默认线路：' + auto.seen[0]);
   assert.ok(new Set(auto.seen.map(url => new URL(url).origin)).size > 1, key + ' 自动模式会尝试备用线路');
 
+  const stored = mirrorContext({domain: 'auto'});
+  stored.store.set(key + ':mirror', def.settings[0].values[2].value);
+  await assert.rejects(() => def.feed.call(stored, 'video', {page: 1}), /network|网络|站点/);
+  assert.ok(stored.seen[0].startsWith(def.settings[0].values[2].value), key + ' 自动模式优先上次成功线路');
+
   const fixedHost = def.settings[0].values.find(row => row.value !== 'auto').value;
   const fixed = mirrorContext({domain: fixedHost});
   await assert.rejects(() => def.feed.call(fixed, 'video', {page: 1}), /network|网络|站点/);
