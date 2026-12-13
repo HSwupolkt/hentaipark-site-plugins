@@ -104,7 +104,7 @@ Park.register({
   linkPatterns: ['yhdmanime\\.com/video-player/([0-9a-f]{24})'],
   idPattern: '^([0-9a-f]{24})$',
   idExample: '69ef2d60e6d22866e60ee466',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: BASE + '/'},
   network: {
     mode: 'auto',
     vpnHint: true,

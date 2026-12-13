@@ -392,7 +392,7 @@ Park.register({
   linkPatterns: ['asmr\\.one/work/((?:[Rr][Jj]|[Vv][Jj]|[Bb][Jj])\\d{2,8})'],
   idPattern: '^((?:[Rr][Jj]|[Vv][Jj]|[Bb][Jj])[\\s_-]*\\d{2,8})$',
   idExample: 'RJ01683351',
-  imageHeaders: {Referer: WEB + '/', 'User-Agent': UA},
+  imageHeaders: {Referer: WEB + '/'},
   network: {
     mode: 'auto',
     vpnHint: true,

@@ -241,9 +241,11 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   const one = readDef('1anime');
   assert.equal(one.imageNetwork, undefined);
   assert.match(one.imageHeaders.Referer, /^https:\/\//);
+  assert.deepEqual(Object.keys(one.imageHeaders), ['Referer']);
   const yeshe = readDef('yeshe');
   assert.match(yeshe.imageHeaders.Referer, /^https:\/\//);
   assert.equal(yeshe.imageNetwork, undefined);
+  assert.deepEqual(Object.keys(yeshe.imageHeaders), ['Referer']);
   const j18 = readDef('18j');
   assert.equal(j18.imageNetwork, undefined);
   assert.match(j18.imageHeaders.Referer, /^https:\/\//);
@@ -257,6 +259,12 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   const avbebe = readDef('avbebe');
   assert.equal(avbebe.imageNetwork, undefined);
   assert.match(avbebe.imageHeaders.Referer, /^https:\/\//);
+    const def = readDef(key);
+    assert.equal(def.imageNetwork, undefined, key + ' 不应保留浏览器封面回退');
+    assert.deepEqual(Object.keys(def.imageHeaders), ['Referer'], key + ' 图片请求头只保留 Referer');
+    assert.match(def.imageHeaders.Referer, /^https:\/\//, key + ' Referer 必须是 HTTPS');
+  }
+  assert.deepEqual(Object.keys(readDef('wxts').imageHeaders), []);
 });
 
 test('播放：不声明旧 WebView 网页回退，避免“请更新 Android System WebView”', async () => {

@@ -192,7 +192,7 @@ Park.register({
   linkPatterns: ['(?:zduyxlivs\\.cc|haijiaowang\\.com|(?:www\\.)?hjw01\\.com|hjwang\\d+\\.com)/archives/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '197333',
-  imageHeaders: {Referer: SITE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: SITE + '/'},
   imageDecrypt: {type: 'aes-cbc', key: IMG_KEY, iv: IMG_IV},
   media: {mode: 'native', scope: 'session', origin: SITE, referrerDomains: ['zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com']},
   network: {

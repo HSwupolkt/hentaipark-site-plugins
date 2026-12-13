@@ -255,7 +255,7 @@ Park.register({
   linkPatterns: ['wuxiants773\\.com/index\\.php/vod/play/id/(\\d+)/sid/\\d+/nid/\\d+\\.html'],
   idPattern: '^(\\d+(?:-\\d+-\\d+)?)$',
   idExample: '643994-1-1',
-  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {},
   network: {
     mode: 'auto',
     vpnHint: true,

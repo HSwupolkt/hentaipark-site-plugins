@@ -373,7 +373,7 @@ Park.register({
   linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: BASE + '/'},
   network: {
     mode: 'auto',
     vpnHint: true,

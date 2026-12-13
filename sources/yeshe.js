@@ -548,7 +548,7 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '718173',
   searchHint: '搜索作品名、演员或标签（原站搜索只检索视频库）',
-  imageHeaders: {Referer: MIRROR_DEFAULT + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: 'https://yeshex.com/'},
   network: {
     mode: 'auto',
     vpnHint: true,

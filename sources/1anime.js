@@ -581,7 +581,7 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '226',
   searchHint: '搜索里番、动漫名称或演员（原站搜索只检索影片）',
-  imageHeaders: {Referer: MIRROR_DEFAULT + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: 'https://1anime.me/'},
   network: {
     mode: 'auto',
     vpnHint: true,

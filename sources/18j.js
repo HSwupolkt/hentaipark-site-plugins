@@ -284,7 +284,7 @@ Park.register({
   linkPatterns: ['18j\\.tv/v/(\\d+)(?:-\\d+-\\d+)?/', '18j\\.tv/voddetail/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '38205',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: BASE + '/'},
   network: {
     mode: 'auto',
     vpnHint: true,
