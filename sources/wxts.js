@@ -44,6 +44,8 @@ function imageUrl(value) {
   try { url = new URL(raw, BASE + '/'); } catch (_) { return ''; }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
   if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  // 该图床经常整域 503，同路径在 qfwyshwxsw.com 仍可用；换主域，不换路径。
+  if (url.hostname === 'gikygdfzfnasktu.com') url.hostname = 'qfwyshwxsw.com';
   return url.href;
 }
 function imageOf(node) {
@@ -242,7 +244,7 @@ function formatOf(url) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.9',
+  version: '0.2.10',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

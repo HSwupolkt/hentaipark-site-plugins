@@ -103,13 +103,13 @@
     {
       "key": "wxts",
       "name": "无限臀山",
-      "version": "0.2.9",
+      "version": "0.2.10",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "无限臀山：最新、分类、搜索与原生 HLS 播放",
       "file": "sources/wxts.js",
-      "sha256": "13c96db1ddf97cfe0a9e1eec68b43efd9f06e63955208f06463ee3a362acd0c7",
+      "sha256": "2f2ad7d13aeb1ae03a3c4c999bed733afdcae1569383f6e68997faecd1ce3d7f",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js",
       "appDomain": "成人视频"

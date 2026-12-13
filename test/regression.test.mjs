@@ -310,7 +310,7 @@ test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.9');
+  assert.equal(def.version, '0.2.10');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');
