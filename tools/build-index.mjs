@@ -29,10 +29,16 @@ function sha256(file) {
 
 const previous = readJson(INDEX, {sources: []});
 const previousByKey = new Map((previous.sources || []).map(source => [source.key, source]));
+const previousOrder = (previous.sources || []).map(source => source.key);
 const files = sourceFiles();
+const keys = files.map(file => path.basename(file, '.js'));
 
-const sources = files.map(file => {
-  const key = path.basename(file, '.js');
+// 保持既有展示顺序；新增站点按 key 追加，避免每次构建无意义抖动。
+const order = previousOrder.filter(key => keys.includes(key));
+for (const key of keys) if (!order.includes(key)) order.push(key);
+
+const sources = order.map(key => {
+  const file = key + '.js';
   const absolute = path.join(SOURCES, file);
   const relative = path.relative(ROOT, absolute).split(path.sep).join('/');
   const def = validateManifest(readManifest(absolute), relative, key);

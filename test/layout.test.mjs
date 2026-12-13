@@ -12,8 +12,9 @@ const files = fs.readdirSync(path.join(root, 'sources'), {withFileTypes: true})
   .sort((a, b) => a.localeCompare(b));
 
 assert.equal(fs.existsSync(path.join(root, 'sites')), false, '旧的 sites/<key>/plugin.js 目录应已移除');
-assert.deepEqual(files.map(file => file.replace(/\.js$/, '')), index.sources.map(source => source.key), 'sources/ 与 index.json 的 key 必须一一对应');
-assert.deepEqual(index.sources.map(source => source.key), [...index.sources.map(source => source.key)].sort((a, b) => a.localeCompare(b)), 'index.json 必须按 key 排序');
+const sourceKeys = files.map(file => file.replace(/\.js$/, '')).sort();
+const indexKeys = index.sources.map(source => source.key).sort();
+assert.deepEqual(sourceKeys, indexKeys, 'sources/ 与 index.json 的 key 必须一一对应');
 
 for (const file of files) {
   const key = file.replace(/\.js$/, '');

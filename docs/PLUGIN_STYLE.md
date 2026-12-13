@@ -15,7 +15,7 @@ test/                  离线回归、布局与发布校验
 ```
 
 - 不再使用 `sites/<key>/plugin.js` 目录副本；`key` 必须等于文件名。
-- `index.json` 由 `node tools/build-index.mjs` 生成，按 `key` 排序；`--check` 校验版本、SHA-256、类型、分类和文件存在。
+- `index.json` 由 `node tools/build-index.mjs` 生成，沿用仓库展示顺序（新增站点按 `key` 追加）；`--check` 校验版本、SHA-256、类型、分类和文件存在。
 - 新增站点只加一个 `sources/<key>.js`，不要把同一份代码复制到多处。
 
 ## 脚本骨架
