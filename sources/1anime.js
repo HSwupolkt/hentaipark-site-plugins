@@ -46,7 +46,7 @@ function canSwitchMirror(error) {
 
 // auto：上次成功 → 默认 → 其余线路；固定：只走用户选择的那一条，不再偷偷换线。
 function mirrorOrder(app) {
-  const preferred = app && app.config ? String(app.config.mirror || '') : '';
+  const preferred = app && app.config ? String(app.config.mirror || app.config.domain || '') : '';
   if (preferred && preferred !== 'auto') {
     return MIRROR_HOSTS.indexOf(preferred) >= 0 ? [preferred] : [MIRROR_DEFAULT];
   }

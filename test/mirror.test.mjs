@@ -71,6 +71,10 @@ for (const [key, defaultHost] of [['yeshe', 'https://yeshezy2.com'], ['1anime', 
   const fixed = mirrorContext({mirror: fixedHost});
   await assert.rejects(() => def.feed.call(fixed, 'video', {page: 1}), /network|网络|站点/);
   assert.ok(fixed.seen.every(url => url.startsWith(fixedHost)), key + ' 固定模式不切换到其他线路');
+
+  const legacy = mirrorContext({domain: fixedHost});
+  await assert.rejects(() => def.feed.call(legacy, 'video', {page: 1}), /network|网络|站点/);
+  assert.ok(legacy.seen.every(url => url.startsWith(fixedHost)), key + ' 兼容旧 domain 设置');
 }
 
 
