@@ -4,6 +4,26 @@
 // AVBEBE（WordPress / JNews）：分类页 /archives/category/{slug}/page/{n}、详情 /archives/{id}、
 // 搜索 /?s={关键词}。播放器有 aiovg 直链、flowplayer（data-item 多集）、mp4 与 hgcloud iframe 四种。
 const BASE = 'https://avbebe.org';
+const MIRRORS = ['https://avbebe.org', 'https://avbebe.com'];
+const MIRROR_KEY = 'avbebe:lastMirror';
+let activeBase = BASE;
+const RETRY_CODES = new Set(['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM']);
+
+function canSwitch(error) {
+  if (!error) return false;
+  if (RETRY_CODES.has(error.code)) return true;
+  if (error.code === 'HTTP' && Number(error.status) >= 500) return true;
+  return RETRY_CODES.has(error.reason) || RETRY_CODES.has(error.failureReason);
+}
+
+function mirrorOrder(app) {
+  const selected = app && app.config ? String(app.config.mirror || '') : '';
+  if (selected && selected !== 'auto') return MIRRORS.includes(selected) ? [selected] : [BASE];
+  const saved = app && app.store && typeof app.store.get === 'function' ? String(app.store.get(MIRROR_KEY, '') || '') : '';
+  const list = [];
+  for (const host of [saved, BASE].concat(MIRRORS)) if (MIRRORS.includes(host) && !list.includes(host)) list.push(host);
+  return list.length ? list : [BASE];
+}
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
 const TTL = 10 * 60 * 1000;
 const LIMIT = 8;
@@ -219,7 +239,7 @@ function toChapters(episodes) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.1',
+  version: '0.1.3',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -238,7 +258,14 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, 'Referer': BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE, domains: ['52cute.com', 'avbebe.org']},
+  media: {mode: 'native', scope: 'session', origin: BASE},
+  settings: [{
+    key: 'mirror',
+    label: '访问线路',
+    type: 'select',
+    default: 'auto',
+    values: [{value: 'auto', label: '自动选择'}].concat(MIRRORS.map(host => ({value: host, label: host.replace('https://', '')}))),
+  }],
   defaultFeed: 'new',
   feeds: [
     {key: 'new', label: '新番'},
@@ -255,13 +282,25 @@ Park.register({
   searchHint: '搜索作品名、番号或标签；也可直接粘贴作品链接',
 
   async doc(path, params) {
-    const html = await this.http.text(BASE + path, {
-      params,
-      timeout: 25000,
-      headers: {Referer: BASE + '/'},
-    });
-    if (!html || !/<\/html>|<article|<body/i.test(html)) throw Park.error('PARSE', '站点返回无效数据');
-    return {html, doc: Park.html.parse(html)};
+    let lastError = null;
+    for (const host of mirrorOrder(this)) {
+      try {
+        const html = await this.http.text(host + path, {
+          params,
+          timeout: 25000,
+          headers: {Referer: host + '/'},
+        });
+        if (!html || !/<\/html>|<article|<body/i.test(html)) throw Park.error('PARSE', '站点返回无效数据');
+        activeBase = host;
+        if (this.store && typeof this.store.set === 'function') this.store.set(MIRROR_KEY, host);
+        return {html, doc: Park.html.parse(html), host};
+      } catch (error) {
+        lastError = error;
+        if (!canSwitch(error)) throw error;
+      }
+    }
+    if (lastError && lastError.code) throw lastError;
+    throw Park.error('NETWORK', '网络连接失败，请稍后重试');
   },
 
   async feed(key, request = {}) {
@@ -318,7 +357,7 @@ Park.register({
       ...(src.quality ? {quality: src.quality, label: src.label} : {label: '原画'}),
       url: src.url,
       format: src.format === 'hls' ? 'hls' : src.format,
-      headers: {Referer: BASE},
+      headers: {Referer: activeBase || BASE},
     }));
     if (!list.length) throw Park.error('UNSUPPORTED', '需要在网页中播放');
     list.sort((a, b) => (b.quality || 0) - (a.quality || 0));

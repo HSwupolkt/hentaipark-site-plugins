@@ -4,7 +4,12 @@
 // 海角网（hjw01.com）：WordPress 图文社区。
 // 列表 /archives/<id>/，正文在 .text.text-content，按段落 / 图片顺序排版；
 // 图片懒加载属性 z-image-loader-url（可能带反引号），加载需要站点 Referer。
-const BASE = 'https://www.hjw01.com';
+const SITE = 'https://haijiaowang.com';
+const BASE = SITE;
+const HOSTS = ['https://haijiaowang.com', 'https://www.hjw01.com', 'https://hjw01.com', 'https://hjwang47.com', 'https://hjwang48.com'];
+const IMG_KEY = 'f5d965df75336270';
+const IMG_IV = '97b60394abc2fbe1';
+let activeHost = SITE;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const videoSources = new Map();
 const FEEDS = [
@@ -27,7 +32,7 @@ function abs(value) {
   if (!s) return '';
   if (s.startsWith('//')) return 'https:' + s;
   if (/^https?:\/\//i.test(s)) return s;
-  return BASE + (s.charAt(0) === '/' ? s : '/' + s);
+  return (activeHost || BASE) + (s.charAt(0) === '/' ? s : '/' + s);
 }
 function imageOf(node) {
   const img = node && (node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img'));
@@ -54,7 +59,7 @@ function cardOf(row) {
     cover: imageOf(row.querySelector('.xqbj-list-rows-image-group-item') || row),
     coverAspect: 0.75,
     mediaKind: 'article',
-    url: BASE + '/archives/' + m[1] + '/',
+    url: (activeHost || BASE) + '/archives/' + m[1] + '/',
   };
 }
 function cardsOf(doc) {
@@ -88,6 +93,20 @@ function pagePath(feed, page) {
   const base = feed.path.endsWith('/') ? feed.path.slice(0, -1) : feed.path;
   return base + '/page/' + page + '/';
 }
+function parsePlayer(node) {
+  const raw = node.getAttribute('data-config') || '';
+  let data = {};
+  try { data = JSON.parse(raw); } catch (_) {}
+  const video = data && data.video || {};
+  let url = String(video.url || data.url || '').trim().replace(/&amp;/g, '&');
+  if (url.startsWith('//')) url = 'https:' + url;
+  else if (url.startsWith('/')) url = (activeHost || BASE) + url;
+  else if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
+  const type = String(video.type || '').toLowerCase();
+  const format = type === 'hls' || /\.m3u8(?:$|\?)/i.test(url) ? 'hls' : (/\.mp4(?:$|\?)/i.test(url) ? 'mp4' : '');
+  const preview = abs(video.pic || video.poster || data.pic || data.poster || node.getAttribute('data-poster') || node.getAttribute('poster') || '');
+  return {id: String(node.getAttribute('data-video_id') || '').trim(), url, format, preview};
+}
 function contentBlocks(doc, workId) {
   const root = doc.querySelector('.text.text-content');
   if (!root) return {blocks: [], text: ''};
@@ -108,6 +127,14 @@ function contentBlocks(doc, workId) {
       if (tag === 'img') {
         const src = imageOf(child);
         if (src && !seen.has(src)) { seen.add(src); blocks.push({type: 'image', url: src}); }
+        continue;
+      }
+      if (typeof child.matches === 'function' && child.matches('.videoplayer, [data-video_id][data-config]')) {
+        const player = parsePlayer(child);
+        let id = player.id || ('v' + blocks.filter(row => row.type === 'video').length);
+        if (blocks.some(row => row.type === 'video' && row.id === id)) id += '_' + Date.now();
+        if (player.url) videoSources.set(String(workId || '') + ':' + id, player.url);
+        blocks.push({type: 'video', id, ...(player.preview ? {preview: player.preview} : {})});
         continue;
       }
       if (tag === 'video') {
@@ -143,28 +170,35 @@ function contentBlocks(doc, workId) {
 Park.register({
   key: 'hjw01',
   name: '海角网',
-  version: '0.2.1',
+  version: '0.2.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'article',
   category: 'feed',
   color: '#FF7043',
   language: 'zh',
-  homepage: BASE,
+  homepage: SITE,
   description: '海角网：吃瓜帖子社区，按原站侧栏分类浏览，支持搜索、图文正文与视频帖子播放',
-  domains: ['hjw01.com', 'www.hjw01.com'],
-  linkPatterns: ['hjw01\\.com/archives/(\\d+)/'],
+  domains: ['haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com'],
+  linkPatterns: ['(?:haijiaowang\\.com|(?:www\\.)?hjw01\\.com|hjwang\\d+\\.com)/archives/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '197333',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
-  imageNetwork: {mode: 'browser', origin: BASE, domains: ['gyezbp.cn']},
-  media: {mode: 'browser', scope: 'session', origin: BASE},
+  imageHeaders: {Referer: SITE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageDecrypt: {type: 'aes-cbc', key: IMG_KEY, iv: IMG_IV},
+  media: {mode: 'native', scope: 'session', origin: SITE},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
   defaultFeed: 'home',
+  settings: [{
+    key: 'mirror',
+    label: '访问线路',
+    type: 'select',
+    default: 'auto',
+    values: [{value: 'auto', label: '自动选择'}].concat(HOSTS.map(host => ({value: host, label: host.replace('https://', '')}))),
+  }],
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索帖子标题、标签或作者',
 
@@ -264,6 +298,7 @@ Park.register({
       label: '原画',
       preferred: true,
       ...(/\.m3u8(?:$|\?)/i.test(url) ? {format: 'hls'} : {}),
+      headers: {Referer: SITE + '/', 'User-Agent': UA},
     }];
   },
 });
@@ -291,18 +326,42 @@ async function resolveFeedPath(app, feed) {
   return feed.fallback || '/';
 }
 
-async function getHtml(app, path) {
-  let html;
-  try {
-    html = await app.http.text(BASE + path, {
-      timeout: 20000,
-      headers: {'User-Agent': UA, Referer: BASE + '/', Accept: 'text/html,application/xhtml+xml'},
-    });
-  } catch (error) {
-    if (error && error.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '帖子不存在或已下架');
-    throw Park.error('NETWORK', '网络连接失败，请稍后重试');
+function canSwitch(error) {
+  if (!error) return false;
+  if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
+  return String(error.code || '') === 'HTTP' && Number(error.status) >= 500;
+}
+function mirrorOrder(app) {
+  const preferred = app && app.config ? String(app.config.mirror || app.config.domain || '') : '';
+  if (preferred && preferred !== 'auto') return HOSTS.includes(preferred) ? [preferred] : [HOSTS[0]];
+  const saved = app && app.store && typeof app.store.get === 'function' ? String(app.store.get('hjw01:mirror', '') || '') : '';
+  const list = [];
+  for (const host of [saved, HOSTS[0]].concat(HOSTS)) {
+    if (HOSTS.includes(host) && list.indexOf(host) < 0) list.push(host);
   }
-  if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
-  return html;
+  return list.length ? list : HOSTS.slice();
+}
+async function getHtml(app, path) {
+  let lastError = null;
+  for (const host of mirrorOrder(app)) {
+    try {
+      const html = await app.http.text(host + path, {
+        timeout: 20000,
+        mode: 'native',
+        headers: {'User-Agent': UA, Referer: host + '/', Accept: 'text/html,application/xhtml+xml'},
+      });
+      if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
+      if (/upstream connect error|请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) throw Park.error('NETWORK', '站点暂时无法访问');
+      activeHost = host;
+      if (app.store && typeof app.store.set === 'function') app.store.set('hjw01:mirror', host);
+      return html;
+    } catch (error) {
+      lastError = error;
+      if (error && error.code === 'NOT_FOUND') continue;
+      if (!canSwitch(error)) throw error;
+    }
+  }
+  if (lastError && lastError.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '帖子不存在或已下架');
+  throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
 })();

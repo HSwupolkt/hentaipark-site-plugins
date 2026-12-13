@@ -77,5 +77,14 @@ for (const [key, defaultHost] of [['yeshe', 'https://yeshezy2.com'], ['1anime', 
   assert.ok(legacy.seen.every(url => url.startsWith(fixedHost)), key + ' 兼容旧 domain 设置');
 }
 
+const avbebe = loadPlugin(path.join(root, 'sources/avbebe.js'));
+assert.equal(avbebe.settings?.[0]?.key, 'mirror');
+assert.equal(avbebe.settings[0].default, 'auto');
+assert.ok(avbebe.settings[0].values.some(row => row.value === 'https://avbebe.com'));
+assert.equal(avbebe.media.origin, 'https://avbebe.org');
+const avFixed = mirrorContext({mirror: 'https://avbebe.com'});
+await assert.rejects(() => avbebe.feed.call(Object.assign(avFixed, avbebe), 'new', {page: 1}), /network|网络|站点/);
+assert.ok(avFixed.seen.every(url => url.startsWith('https://avbebe.com')), 'AVBEBE 固定线路不切换到主域');
+
 
 console.log('PASS 多域名站点统一使用 auto/固定线路、默认优先、网络错误换线与设置变更清理');

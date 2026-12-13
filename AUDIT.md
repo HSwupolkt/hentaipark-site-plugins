@@ -4,8 +4,6 @@
 
 最近一次全量本机运行：2026-12-13（UTC），结果 `3 / 13`。
 
-迁移到 `sources/<key>.js` 单文件布局后，抽检 `yeshe`、`1anime`、`avbebe`：首次因网络波动 `1 / 3`，重试后 `3 / 3` 通过。
-
 通过：
 
 - `1anime`
@@ -22,7 +20,17 @@
 
 ```bash
 PARK_APP=/path/to/HentaiPark npm run audit
-PARK_APP=/path/to/HentaiPark node tools/audit.mjs --only=yeshe,1anime --allow-fail
+PARK_APP=/path/to/HentaiPark node tools/audit.mjs --only=yeshe,1anime,avbebe --allow-fail
 ```
+
+## 本轮离线夹具复核
+
+以下站点在本机用真实页面/接口夹具跑通了列表、详情和播放/章节，不再只依赖云主机网络：
+
+- `18j`：真实列表 74 条，详情与 `player_aaaa` 嵌套解析正常，HLS 走原生会话。
+- `hjw01`：详情正文、图片块、DPlayer 视频正常；封面走 AES 解密。
+- `wxts`：真实播放页解包后取得第三方 CDN HLS 与封面。
+- `avbebe`：`data-item` 多来源过滤自签名 CDN 后保留可播放地址。
+- `yhdm`：真实列表/详情夹具，封面 `zipnuz.cn` 有浏览器回退。
 
 离线测试通过只代表结构、索引和解析回归通过，不能替代真实审计。

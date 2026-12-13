@@ -482,7 +482,7 @@ async function homeFeed(app) {
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.2',
+  version: '0.1.3',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

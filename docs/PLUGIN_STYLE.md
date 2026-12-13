@@ -123,3 +123,68 @@ PARK_APP=/path/to/HentaiPark npm run audit
 ```
 
 离线测试通过不等于站点可访问；发布前以真实审计为准。站点长期挂掉就撤条目，不保留死链。
+
+## 重构基线（2026-12-13）
+
+13 个站点已经按  的“单文件自包含 + 稳定主域 + 会话媒体”与  的“mirror 设置 + 上次成功线路”重建。新增站点直接照这一节做，不再沿用旧站点的临时规则。
+
+### 1. 线路：统一使用 `settings.key = 'mirror'`
+
+- 只有真正可互换的页面镜像才进入 `domains` 与 `mirror`；`www`、裸域别名、图片 CDN 不包装成线路。
+- `auto` 顺序固定为“上次成功 → 默认 → 其余”；成功后写 `store.lastMirror`；固定线路只走选中项，不偷偷回退。
+- 只有 DNS、连接、超时、5xx 才换线；验证页、404、解析失败立即抛出，避免把 Cloudflare 页面当内容。
+- 页面、搜索、详情、播放必须走同一条线路；`settings` 变化时清空线路缓存。
+
+### 2. 媒体：视频一律 `native` + `session`
+
+- 视频源统一声明 `media: {mode: 'native', scope: 'session', origin: '<稳定主域>'}`。
+- 不声明固定 CDN `domains`。HLS 的 CDN 会换域名，固定名单会让“媒体浏览器离开站点声明地址”或“HLS 不支持”复发。
+- `videos()` 必须显式返回 `format`：
+  - `.m3u8`、`m3u8.php`、`/hls/` → `hls`；
+  - `.mp4` → `mp4`。
+  不能只靠扩展名判断，`m3u8.php?s=...` 是常见形态。
+- 不要用 `mode: 'browser'` 播 HLS；WebView 对 HLS 编码支持不完整，正是“HLS 使用了不支持的媒体格式”的根因。
+- 网页播放器只作为 `webVideo()` 回退；直链/ HLS 能取到时优先 `videos()`。
+
+### 3. 播放器 JSON：括号计数，不用惰性正则
+
+MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S]*?\}/` 会在第一个 `}` 截断，导致“播放页没有可读取的播放器配置”。
+
+统一用 `objectAfter(html, 'player_aaaa')`：
+
+- 找到键名后从第一个 `{` 开始做括号计数，跳过字符串内的 `{}` 与转义；
+- `var player_aaaa` 与裸 `player_aaaa` 都要支持；
+- 解析失败再尝试 `MacPlayerConfig` / `const source`，不要直接抛 `UNSUPPORTED`。
+
+### 4. 分类：只复刻原站，不用引擎默认枚举
+
+- `feeds` 必须来自原站顶栏、侧栏或导航，标签用原站文字；不要照搬 PeerTube 的“音乐/车辆/体育/科技”等默认分类。
+- 分类 path 必须能在原站真实点开；不确定时先抓真实页面，不能凭引擎猜。
+- 一个站点可以混合媒体类型：列表逐项写 `mediaKind: 'video' | 'comic' | 'novel'`，`type` 只表示站点主类型；`videos()`、`chapter()`、`textChapter()` 按内容类型分流。
+
+### 5. 图片：第三方 CDN 与加密图
+
+- 封面主机变化是常态，不要按图片主机名过滤封面；`cover` 取不到时返回空串，不丢作品。
+- 图片域需要浏览器能力时才声明 `imageNetwork: {mode: 'browser', origin, domains}`；它只影响图片，不扩大站点 Cookie 权限。
+- 加密图（如海角网）声明 `imageDecrypt`，AES-CBC key/iv 用 UTF-8；框架在格式检查前解密。
+- 图片 CDN 与视频 CDN 分开声明；不要用 `media.domains` 代替图片域。
+
+### 6. 新站点交付检查单
+
+1. 只新增 `sources/<key>.js`，`key` 与文件名一致；不改播放器/界面。
+2. 清单里的 `name` 用原站正式名；`appDomain` 用软件域，不把站点分类写进去。
+3. 抓真实列表、详情、播放页各一份夹具；分类逐项对照原站导航。
+4. 用 `objectAfter` 解析播放器；确认 `m3u8.php` 能识别为 `hls`。
+5. 跑 `npm run index`、`npm test`；再跑官方 runner 的 `loadSource` 与 `videos()`。
+6. 网络受限时在 `AUDIT.md` 记录真实状态，不能把云主机 503 当成插件解析失败。
+
+### 7. 本轮真实问题对应的防回归点
+
+| 现象 | 根因 | 防回归 |
+| --- | --- | --- |
+| HLS 使用了不支持的媒体格式 | 用 browser 播 HLS，或 `format` 缺失 | `media native + session`；`m3u8.php` 显式 `hls` |
+| 媒体数据无效 | 播放器 JSON 被惰性正则截断 | `objectAfter()` 括号计数 |
+| 媒体浏览器离开声明地址 | `media.domains` 固定了会换的 CDN | 删除固定 `domains`，逐跳 `session` |
+| 网络连接失败 | 镜像选择/Cloudflare/线路不可达 | `mirror` 设置 + 网络错误才换线 + 验证页检测 |
+| 封面不显示 | 第三方图片 CDN 未授权，或加密图未解密 | `imageNetwork` / `imageDecrypt` |
+| 分类错位、视频识别成图片 | 照搬引擎默认分类，未按原站导航 | `feeds` 只来自原站；逐项 `mediaKind` |

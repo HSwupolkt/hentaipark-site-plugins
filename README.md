@@ -102,7 +102,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 ## 编写模式
 
-新增或重写站点前先读 [`docs/PLUGIN_STYLE.md`](docs/PLUGIN_STYLE.md)：一个站点一个 `sources/<key>.js`，清单自包含，索引直接指向脚本；多域名线路按  的 `routed()` 语义处理，媒体权限固定稳定主域；改完必须重建索引并跑离线测试与真实审计。
+新增或重写站点前先读 [`docs/PLUGIN_STYLE.md`](docs/PLUGIN_STYLE.md)：一个站点一个 `sources/<key>.js`，清单自包含，索引直接指向脚本；多域名线路按  的 `routed()` 语义处理；视频媒体统一 `native + session`，不绑定会更换的 CDN 域名；改完必须重建索引并跑离线测试与真实审计。
 
 ## 线路设置
 
@@ -110,6 +110,8 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 - 夜社：`auto` 或 5 个镜像；
 - 第一动漫：`auto` 或 3 个镜像；
+- 18J.TV：`auto` 或 2 个镜像；
+- 海角网：`auto` 或 5 个镜像；
 
 `auto` 的尝试顺序是“上次成功线路 → 默认线路 → 其余线路”，只有 DNS、连接、超时等网络错误才换线；固定线路只走所选域名，不自动切换。`www`、裸域、图片 CDN 这类别名不会被包装成线路设置。
 

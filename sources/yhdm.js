@@ -89,7 +89,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.2.1',
+  version: '0.2.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -102,7 +102,8 @@ Park.register({
   linkPatterns: ['yhdmanime\\.com/video-player/([0-9a-f]{24})'],
   idPattern: '^([0-9a-f]{24})$',
   idExample: '69ef2d60e6d22866e60ee466',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageNetwork: {mode: 'browser', origin: BASE, domains: ['zipnuz.cn']},
   network: {
     mode: 'auto',
     vpnHint: true,

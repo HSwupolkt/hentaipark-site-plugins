@@ -336,7 +336,7 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.5',
+  version: '0.0.6',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',

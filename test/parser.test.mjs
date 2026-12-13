@@ -78,9 +78,9 @@ function test(name, fn) { tests.push({name, fn}); }
 
   const ctx = ctxWith([
   ]);
-  const page = await def.feed.call(ctx, 'latest', {page: 1});
+  const page = await def.feed.call(ctx, 'videos', {page: 1});
   assert.ok(page.items.length > 0);
-  assert.equal(page.items[0].id, '6875127676664');
+  assert.equal(page.items[0].id, '/video/id-6875127676664.html');
   assert.ok(page.items[0].title.length > 0);
   const detail = await def.detail.call(ctx, page.items[0].id);
   assert.ok(detail.title.length > 0);
@@ -94,9 +94,9 @@ test('18J 列表/详情/播放', async () => {
   const detail = `<html><body><h1>测试剧集</h1><meta property="og:image" content="https://18j.tv/a.jpg"><div class="eps-group"><a class="ep" href="/v/38205-1-1/">第1集</a><a class="ep" href="/v/38205-1-2/">第2集</a></div></body></html>`;
   const play = `<script>var player_aaaa={"url":"https://cdn.example.com/a.m3u8","encrypt":0}</script>`;
   const ctx = ctxWith([
-    {match: '/label/new/', body: readResearch('18j_dom.html')},
-    {match: '/voddetail/38205/', body: detail},
     {match: '/v/38205-1-1/', body: play},
+    {match: '/v/38205/', body: detail},
+    {match: '/', body: readResearch('18j_dom.html')},
   ]);
   const page = await def.feed.call(ctx, 'new', {});
   assert.ok(page.items.length > 0);

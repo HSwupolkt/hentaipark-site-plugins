@@ -30,11 +30,12 @@ assert.match(read('hjw01'), /type: 'article'/);
 assert.match(read('hjw01'), /category: 'feed'/);
 assert.match(read('hjw01'), /const FEEDS = \[[\s\S]*?'海角首页'[\s\S]*?'海角热门'[\s\S]*?'今日更新'[\s\S]*?'海角原创'[\s\S]*?'海角乱伦'[\s\S]*?'热门吃瓜'[\s\S]*?'网黄精品'[\s\S]*?'AI短剧'[\s\S]*?'绿帽淫妻'/);
 assert.match(read('hjw01'), /blocks\.push\(\{type: 'text', text:/);
-assert.match(read('18j'), /media: \{mode: 'browser'/);
-assert.match(read('wxts'), /media: \{mode: 'browser'/);
+assert.match(read('hjw01'), /imageDecrypt:/);
+assert.match(read('18j'), /media: \{mode: 'native'/);
+assert.match(read('wxts'), /media: \{mode: 'native'/);
 assert.match(read('avbebe'), /const BASE = 'https:\/\/avbebe\.org'/);
-assert.match(read('avbebe'), /headers: \{Referer: BASE\}/);
+assert.match(read('avbebe'), /headers: \{Referer: activeBase \|\| BASE\}/);
 assert.match(read('asmrone'), /voiceLanguageStatus:/);
 assert.match(read('asmrone'), /voiceMediaForm:/);
 
-console.log('PASS 13 个站点的索引、名称、软件域、版本、类型、分类和关键修复点');
+console.log('PASS 13 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');

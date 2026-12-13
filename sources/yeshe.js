@@ -469,7 +469,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.4',
+  version: '0.2.5',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
