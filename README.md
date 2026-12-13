@@ -10,6 +10,8 @@
 https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/index.json
 ```
 
+旧 `sites/<key>/plugin.js` 直链已迁移，请改用本索引或下表的 `sources/<key>.js` 链接。
+
 ## 站点与脚本
 
 
