@@ -29,16 +29,14 @@ const FEEDS = [
 const cache = new Map();
 
 function absolute(value) {
-  const text = String(value || '').trim().replace(/&amp;/g, '&');
-  if (!text) return '';
-  if (text.startsWith('//')) return new URL('https:' + text).toString();
-  if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
-  if (/^https:\/\//i.test(text)) {
-    try { return new URL(text).toString(); } catch (_) { return text; }
-  }
-  let url = text.startsWith('/') ? BASE + text : BASE + '/' + text;
-  try { url = new URL(url).toString(); } catch (_) {}
-  return url;
+  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
+  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
+  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
+  let url;
+  try { url = new URL(raw, BASE + '/'); } catch (_) { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  return url.href;
 }
 
 function seconds(value) {
@@ -93,7 +91,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.2.4',
+  version: '0.2.5',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -106,7 +104,7 @@ Park.register({
   linkPatterns: ['yhdmanime\\.com/video-player/([0-9a-f]{24})'],
   idPattern: '^([0-9a-f]{24})$',
   idExample: '69ef2d60e6d22866e60ee466',
-  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,

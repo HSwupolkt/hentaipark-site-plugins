@@ -182,6 +182,17 @@ function absolute(host, value) {
   }
 }
 
+function imageUrl(host, value) {
+  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
+  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
+  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
+  let url;
+  try { url = new URL(raw, String(host || activeMirror || MIRROR_DEFAULT) + '/'); } catch (_) { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  return url.href;
+}
+
 function dayOf(value) {
   const m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
   return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
@@ -216,9 +227,17 @@ function parseId(raw) {
 
 function coverOf(node) {
   if (!node) return '';
-  const img = node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img');
-  if (!img) return '';
-  return img.getAttribute('data-original') || img.getAttribute('data-src') || img.getAttribute('src') || '';
+  const nodes = node.tagName && node.tagName.toLowerCase() === 'img' ? [node] : Array.from(node.querySelectorAll('img'));
+  for (const img of nodes) {
+    for (const name of ['z-image-loader-url', 'data-original', 'data-src', 'data-lazy-src', 'data-echo', 'src']) {
+      const raw = img.getAttribute(name);
+      if (!raw || /^(?:data:|javascript:|blob:)/i.test(String(raw).trim())) continue;
+      if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) continue;
+      if (/avatar|icon|logo|emoji/i.test(raw)) continue;
+      return raw;
+    }
+  }
+  return '';
 }
 
 function kindOfCover(cover) {
@@ -261,7 +280,7 @@ function toItem(host, node, feedKind) {
   const parsed = idsOf(pic.getAttribute('href'));
   if (!parsed) return null;
   const label = textOf(pic.querySelector('.type'));
-  const cover = absolute(host, coverOf(pic));
+  const cover = imageUrl(host, coverOf(pic));
   const mediaKind = kindOfCover(cover) || kindOfLabel(label) || feedKind || 'video';
   const title = String(pic.getAttribute('title') || textOf(node.querySelector('.info .title')) || textOf(pic)).trim() || parsed.num;
   const item = {
@@ -289,7 +308,7 @@ function searchItem(host, row) {
     const hit = labels.find(row2 => row2.indexOf(prefix) === 0) || '';
     return hit.slice(prefix.length).replace(/^[:：]\s*/, '').trim();
   };
-  const cover = absolute(host, coverOf(row));
+  const cover = imageUrl(host, coverOf(row));
   const mediaKind = kindOfCover(cover) || kindOfLabel(textOf(row.querySelector('.type'))) || 'video';
   const duration = pick('时长');
   return {
@@ -434,7 +453,7 @@ async function loadVod(app, id, host) {
     id,
     title: textOf(h1) || id,
     subtitle: [textOf(categoryNode) || meta['分类'], meta['集数'] || meta['图片'] || meta['章节'], dayOf(meta['更新'])].filter(Boolean).join(' · '),
-    cover: absolute(realHost, coverOf(doc.querySelector('.detailpic'))),
+    cover: imageUrl(realHost, coverOf(doc.querySelector('.detailpic'))),
     coverAspect: 0.75,
     mediaKind: kind,
     url: realHost + '/voddetail/' + id + '.html',
@@ -461,7 +480,7 @@ async function loadArt(app, id) {
     id: 'artdetail-' + id,
     title: textOf(h1) || id,
     subtitle: [textOf(categoryNode) || meta['分类'], meta['状态'], dayOf(meta['更新'])].filter(Boolean).join(' · '),
-    cover: absolute(host, coverOf(doc.querySelector('.detailpic'))),
+    cover: imageUrl(host, coverOf(doc.querySelector('.detailpic'))),
     coverAspect: 0.75,
     mediaKind: 'novel',
     language: 'zh',
@@ -515,7 +534,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.10',
+  version: '0.2.11',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -529,7 +548,7 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '718173',
   searchHint: '搜索作品名、演员或标签（原站搜索只检索视频库）',
-  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: MIRROR_DEFAULT + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,

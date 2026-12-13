@@ -123,8 +123,8 @@ function textOf(node) {
 }
 
 function absolute(host, value) {
-  let text = String(value || '').trim().split('#')[0].replace(/&amp;/g, '&').replace(/^`|`$/g, '');
-  if (!text) return '';
+  let text = String(value || '').trim().split('#')[0].replace(/&amp;/g, '&').replace(/^`+|`+$/g, '');
+  if (!text || /^(?:data:|javascript:|blob:|about:)/i.test(text)) return '';
   if (text.startsWith('//')) text = 'https:' + text;
   if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
   let url;
@@ -134,6 +134,8 @@ function absolute(host, value) {
   try {
     const parsed = new URL(url);
     if (parsed.pathname === '/') return '';
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return '';
+    if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(parsed.hostname)) return '';
     return parsed.toString();
   } catch (error) {
     return '';
@@ -196,11 +198,17 @@ function objectAfter(html, name) {
 
 function imageOf(node) {
   if (!node) return '';
-  const img = node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img');
-  if (!img) return '';
-  const value = img.getAttribute('data-src') || img.getAttribute('data-original') || img.getAttribute('src') || '';
-  if (!value || /\/template\//.test(value) || /loading\.gif$/i.test(value)) return '';
-  return value;
+  const nodes = node.tagName && node.tagName.toLowerCase() === 'img' ? [node] : Array.from(node.querySelectorAll('img'));
+  for (const img of nodes) {
+    for (const name of ['z-image-loader-url', 'data-src', 'data-original', 'data-lazy-src', 'data-echo', 'src']) {
+      const value = img.getAttribute(name);
+      if (!value || /^(?:data:|javascript:|blob:)/i.test(String(value).trim())) continue;
+      if (/\/template\//.test(value) || /(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)/i.test(value)) continue;
+      if (/avatar|icon|logo|emoji/i.test(value)) continue;
+      return value;
+    }
+  }
+  return '';
 }
 
 function coverFromStyle(value) {
@@ -277,7 +285,7 @@ function articleCard(host, node) {
   const meta = textOf(node.querySelector('.detail p.margin-0'));
   const category = (/(?:分类|类型)[：:]\s*(\S+)/.exec(meta) || [])[1] || '';
   const date = dayOf(meta);
-  const cover = absolute(host, link.getAttribute('data-src') || link.getAttribute('src') || imageOf(node));
+  const cover = absolute(host, imageOf(node));
   const description = textOf(node.querySelector('.detail p.hidden-sm'));
   return {
     id: parsed.id,
@@ -556,7 +564,7 @@ async function homeFeed(app) {
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.8',
+  version: '0.1.9',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -573,7 +581,7 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '226',
   searchHint: '搜索里番、动漫名称或演员（原站搜索只检索影片）',
-  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: MIRROR_DEFAULT + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,

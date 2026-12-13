@@ -115,11 +115,22 @@ function tagEntries(work) {
   return out;
 }
 
+function imageUrl(value, base) {
+  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
+  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
+  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
+  let url;
+  try { url = new URL(raw, String(base || WEB) + '/'); } catch (_) { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  return url.href;
+}
+
 function coverOf(work, base) {
-  let url = String((work && (work.mainCoverUrl || work.thumbnailCoverUrl || work.samCoverUrl)) || '');
-  if (url.startsWith('//')) url = 'https:' + url;
-  if (/^https:\/\//i.test(url)) { try { return new URL(url).toString(); } catch (_) { return url; } }
-  if (work && work.id) return base + '/cover/' + encodeURIComponent(String(work.id)) + '.jpg?type=main';
+  const value = work && (work.mainCoverUrl || work.thumbnailCoverUrl || work.samCoverUrl || work.coverUrl || work.cover);
+  const direct = imageUrl(value, base);
+  if (direct) return direct;
+  if (work && work.id) return imageUrl(base + '/cover/' + encodeURIComponent(String(work.id)) + '.jpg?type=main', base);
   return '';
 }
 
@@ -369,7 +380,7 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.8',
+  version: '0.0.9',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',

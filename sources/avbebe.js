@@ -104,6 +104,22 @@ function absolute(value, host) {
   try { return new URL(url).toString(); } catch (_) { return url; }
 }
 
+function imageOf(node, host) {
+  if (!node) return '';
+  const nodes = node.tagName && node.tagName.toLowerCase() === 'img' ? [node] : Array.from(node.querySelectorAll('img'));
+  for (const img of nodes) {
+    for (const name of ['z-image-loader-url', 'data-src', 'data-lazy-src', 'data-original', 'data-echo', 'src']) {
+      const raw = img.getAttribute(name);
+      if (!raw || /^(?:data:|javascript:|blob:)/i.test(String(raw).trim())) continue;
+      if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) continue;
+      if (/avatar|icon|logo|emoji/i.test(raw)) continue;
+      const url = absolute(raw, host);
+      if (url) return url;
+    }
+  }
+  return '';
+}
+
 function idOf(href) {
   const m = /\/archives\/([^/?#]+)/.exec(String(href || ''));
   return m ? decodeURIComponent(m[1]) : '';
@@ -161,7 +177,7 @@ function pickCover(doc, host) {
   const og = doc.querySelector('meta[property="og:image"]');
   if (og && og.getAttribute('content')) return absolute(og.getAttribute('content'), host);
   const img = doc.querySelector('.jeg_featured img, .jeg_single_img img, article img');
-  return img ? absolute(img.getAttribute('data-src') || img.getAttribute('src'), host) : '';
+  return imageOf(img, host);
 }
 
 function pickTags(doc) {
@@ -180,10 +196,7 @@ function listItem(article, host) {
   const href = absolute(link.getAttribute('href'), host);
   const id = idOf(href);
   if (!id) return null;
-  const img = article.querySelector('img');
-  const cover = img
-    ? absolute(img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || img.getAttribute('src') || img.getAttribute('data-original'), host)
-    : '';
+  const cover = imageOf(article, host);
   const date = dateOf(Park.html.text(article.querySelector('.jeg_meta_date')));
   const category = Park.html.text(article.querySelector('.jeg_post_category'));
   return {
@@ -347,7 +360,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.7',
+  version: '0.1.8',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -360,7 +373,7 @@ Park.register({
   linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
-  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,

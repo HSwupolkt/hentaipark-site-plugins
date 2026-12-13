@@ -32,6 +32,29 @@ function abs(value) {
   try { url = new URL(url).toString(); } catch (_) {}
   return url;
 }
+function imageUrl(value) {
+  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
+  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
+  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
+  let url;
+  try { url = new URL(raw, (activeHost || BASE) + '/'); } catch (_) { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  return url.href;
+}
+function imageOf(node) {
+  if (!node) return '';
+  const nodes = node.tagName && node.tagName.toLowerCase() === 'img' ? [node] : Array.from(node.querySelectorAll('img'));
+  for (const img of nodes) {
+    for (const name of ['z-image-loader-url', 'data-original', 'data-src', 'data-lazy-src', 'data-echo', 'src']) {
+      const raw = img.getAttribute(name);
+      if (!raw || /avatar|icon|logo|emoji/i.test(raw)) continue;
+      const url = imageUrl(raw);
+      if (url) return url;
+    }
+  }
+  return '';
+}
 function pageOf(value) {
   return Math.max(1, Math.floor(Number(value) || 1));
 }
@@ -50,13 +73,12 @@ function cardOf(box, link) {
   if (!id) return null;
   const title = String((link && link.getAttribute('title')) || textOf(box.querySelector('.title, .dr-card__name, .vodlist_title a, .name, h3, h2')) || textOf(link)).trim();
   if (!title) return null;
-  const img = box.querySelector('img');
-  const cover = img ? (img.getAttribute('data-original') || img.getAttribute('data-src') || img.getAttribute('src') || '') : '';
+  const cover = imageOf(box);
   return {
     id,
     title,
     subtitle: textOf(box.querySelector('.pic-tag-b, .vodlist_img span, .dr-card__rm, .pic-text, .duration')),
-    cover: abs(cover),
+    cover,
     coverAspect: 1.33,
     mediaKind: 'video',
     url: (activeHost || BASE) + '/v/' + id + '/',
@@ -249,7 +271,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.5',
+  version: '0.2.6',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -262,7 +284,7 @@ Park.register({
   linkPatterns: ['18j\\.tv/v/(\\d+)(?:-\\d+-\\d+)?/', '18j\\.tv/voddetail/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '38205',
-  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -330,7 +352,7 @@ Park.register({
       id: value,
       title,
       subtitle: chapters.length > 1 ? chapters.length + ' 集' : '18J.TV',
-      cover: ogImage ? abs(ogImage.getAttribute('content')) : '',
+      cover: ogImage ? imageUrl(ogImage.getAttribute('content')) : '',
       coverAspect: 1.33,
       mediaKind: 'video',
       language: 'zh',

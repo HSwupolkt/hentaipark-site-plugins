@@ -81,7 +81,7 @@ test('索引：12 个站点、名称与软件域完整', async () => {
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['COS', '套图', '里番', '3D', '同人', 'CG', '本本', '漫画']));
   assert.equal(def.defaultFeed, 'cos');
   assert.equal(def.type, 'comic');
-  assert.equal(def.version, '0.2.4');
+  assert.equal(def.version, '0.2.5');
   const requested = [];
   const list = '<div class="list-col"><a href="/moehome-4-1.html" title="x"><img data-src="https://boom.other-cdn.com/a.jpg"></a></div>';
   const chapter = '<img class="comic_img" data-src="https://a.xunge.cyou/1.jpg"><img class="comic_img" data-src="https://a.xunge.cyou/2.jpg">';
@@ -105,7 +105,7 @@ test('AVBEBE：三处来源与自签名 CDN 过滤', async () => {
   const def = loadPlugin(path.join(root, 'sources/avbebe.js'));
   assert.equal(def.homepage, 'https://avbebe.org');
   assert.equal(same(def.domains), same(['avbebe.org', 'avbebe.com']));
-  assert.equal(def.version, '0.1.7');
+  assert.equal(def.version, '0.1.8');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const detail = `<html><body><h1 class="jeg_post_title">测试</h1><div data-item='{"title":"正片","sources":[{"src":"https://t33.cdn2020.com/bad.m3u8"},{"src":"https://52cute.com/acg/watch/42452/video.m3u8"}]}'></div></body></html>`;
@@ -130,8 +130,8 @@ test('AVBEBE：iframe 播放页解析出直链，不走旧 WebView', async () =>
 
 test('樱花动漫：cover_image 映射到列表与详情，封面走原生加载', async () => {
   const def = loadPlugin(path.join(root, 'sources/yhdm.js'));
-  assert.equal(def.version, '0.2.4');
-  assert.equal(def.imageHeaders.Referer, undefined);
+  assert.equal(def.version, '0.2.5');
+  assert.match(def.imageHeaders.Referer, /^https:\/\//);
   const fixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-list.json'), 'utf8');
   const detailFixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-detail.json'), 'utf8');
   const ctx = ctxWith([
@@ -149,7 +149,7 @@ test('海角网：图片 AES 解密、DPlayer 与视频直链', async () => {
   const def = loadPlugin(path.join(root, 'sources/hjw01.js'));
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['海角首页', '海角热门', '今日更新', '海角原创', '海角乱伦', '热门吃瓜', '网黄精品', 'AI短剧', '绿帽淫妻']));
   assert.equal(def.defaultFeed, 'home');
-  assert.equal(def.version, '0.2.7');
+  assert.equal(def.version, '0.2.8');
   assert.equal(def.imageDecrypt.type, 'aes-cbc');
   assert.equal(def.imageDecrypt.key, 'f5d965df75336270');
   assert.equal(def.media.mode, 'native');
@@ -176,7 +176,7 @@ test('海角网：旧线路 JS 跳转后自动跟随到新域名', async () => {
   assert.ok(ctx.seen.some(row => row.url.includes('www.zduyxlivs.cc')));
 });
 
-  assert.equal(def.version, '0.2.6');
+  assert.equal(def.version, '0.2.7');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.origin, 'https://hd.huaduys.org');
   const list = readResearch('hd_dom.html');
@@ -224,16 +224,29 @@ test('HTTP 403/410：不再把原始状态码裸抛给界面', async () => {
   });
 });
 
-test('封面：全部原生加载，不保留浏览器会话回退', async () => {
+test('封面 URL：跳过 data/loading 占位并选真实懒加载地址', async () => {
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  const html = '<div class="box"><a href="/v/777/" title="测试封面">'
+    + '<img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">'
+    + '<img src="https://18j.tv/template/loading.gif">'
+    + '<img data-src="//img.cdn2025.life/cover/777.jpg">'
+    + '</a></div>';
+  const ctx = ctxWith([{match: '18j.tv/', body: html}]);
+  const page = await def.feed.call(ctx, 'new', {page: 1});
+  assert.equal(page.items[0].cover, 'https://img.cdn2025.life/cover/777.jpg');
+});
+
+test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位图', async () => {
   const readDef = key => loadPlugin(path.join(root, 'sources', key + '.js'));
   const one = readDef('1anime');
   assert.equal(one.imageNetwork, undefined);
-  assert.equal(one.imageHeaders.Referer, undefined);
+  assert.match(one.imageHeaders.Referer, /^https:\/\//);
   const yeshe = readDef('yeshe');
-  assert.equal(yeshe.imageHeaders.Referer, undefined);
+  assert.match(yeshe.imageHeaders.Referer, /^https:\/\//);
   assert.equal(yeshe.imageNetwork, undefined);
   const j18 = readDef('18j');
   assert.equal(j18.imageNetwork, undefined);
+  assert.match(j18.imageHeaders.Referer, /^https:\/\//);
   const hjw = readDef('hjw01');
   assert.equal(hjw.imageNetwork, undefined);
   assert.equal(hjw.imageDecrypt.type, 'aes-cbc');
@@ -243,7 +256,7 @@ test('封面：全部原生加载，不保留浏览器会话回退', async () =>
   assert.equal(wxts.imageHeaders.Referer, undefined);
   const avbebe = readDef('avbebe');
   assert.equal(avbebe.imageNetwork, undefined);
-  assert.equal(avbebe.imageHeaders.Referer, undefined);
+  assert.match(avbebe.imageHeaders.Referer, /^https:\/\//);
 });
 
 test('播放：不声明旧 WebView 网页回退，避免“请更新 Android System WebView”', async () => {
@@ -253,7 +266,7 @@ test('播放：不声明旧 WebView 网页回退，避免“请更新 Android Sy
   }
 });
 
-  assert.equal(def.version, '0.2.6');
+  assert.equal(def.version, '0.2.7');
   assert.equal(def.media.mode, 'native');
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['最近更新', '热门', '最多观看']));
   const urls = [];
@@ -270,7 +283,7 @@ test('播放：不声明旧 WebView 网页回退，避免“请更新 Android Sy
   assert.equal(videos[0].format, 'hls');
 });
 
-  assert.equal(def.version, '0.2.7');
+  assert.equal(def.version, '0.2.8');
   assert.equal(def.media.mode, 'native');
   const store = new Map();
   const ctx = ctxWith([{match: '/play/102289.html', body: html}]);
@@ -285,7 +298,7 @@ test('播放：不声明旧 WebView 网页回退，避免“请更新 Android Sy
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.5');
+  assert.equal(def.version, '0.2.6');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '18j.tv/', body: list}]);
@@ -307,7 +320,7 @@ test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.6');
+  assert.equal(def.version, '0.2.7');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');
@@ -322,7 +335,7 @@ test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async 
 
 test('ASMR.ONE：语言/媒体形态字段齐全', async () => {
   const def = loadPlugin(path.join(root, 'sources/asmrone.js'));
-  assert.equal(def.version, '0.0.8');
+  assert.equal(def.version, '0.0.9');
   const works = [
     {id: 1, source_id: 'RJ00000001', title: '中文配音 作品', tags: [{name: '中文配音'}], has_subtitle: false},
     {id: 2, source_id: 'RJ00000002', title: '字幕作品', tags: [], has_subtitle: true},

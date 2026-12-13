@@ -36,6 +36,29 @@ function abs(value) {
   try { url = new URL(url).toString(); } catch (_) {}
   return url;
 }
+function imageUrl(value) {
+  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
+  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
+  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
+  let url;
+  try { url = new URL(raw, BASE + '/'); } catch (_) { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  return url.href;
+}
+function imageOf(node) {
+  if (!node) return '';
+  const nodes = node.tagName && node.tagName.toLowerCase() === 'img' ? [node] : Array.from(node.querySelectorAll('img'));
+  for (const img of nodes) {
+    for (const name of ['z-image-loader-url', 'data-original', 'data-src', 'data-lazy-src', 'data-echo', 'src']) {
+      const raw = img.getAttribute(name);
+      if (!raw || /avatar|icon|logo|emoji/i.test(raw)) continue;
+      const url = imageUrl(raw);
+      if (url) return url;
+    }
+  }
+  return '';
+}
 function pageOf(value) {
   return Math.max(1, Math.floor(Number(value) || 1));
 }
@@ -68,13 +91,12 @@ function cardOf(box, link) {
   const titleNode = box.querySelector('.video-info h5 a, h5 a');
   const title = String((titleNode && titleNode.getAttribute('title')) || textOf(titleNode) || (link && link.getAttribute('title')) || '').trim();
   if (!title) return null;
-  const img = box.querySelector('img');
-  const cover = img ? (img.getAttribute('data-src') || img.getAttribute('data-original') || img.getAttribute('src') || '') : '';
+  const cover = imageOf(box);
   return {
     id,
     title,
     subtitle: textOf(box.querySelector('.video-info p, p')),
-    cover: abs(cover),
+    cover,
     coverAspect: 1.33,
     mediaKind: 'video',
     url: BASE + playPath(id),
@@ -220,7 +242,7 @@ function formatOf(url) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.6',
+  version: '0.2.7',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -277,7 +299,7 @@ Park.register({
       id: String(id),
       title: String(vod.vod_name || '').trim() || String(id),
       subtitle: String(vod.vod_class || '').trim(),
-      cover: abs(data.poster || ''),
+      cover: imageUrl(data.poster || ''),
       coverAspect: 1.33,
       mediaKind: 'video',
       language: 'zh',

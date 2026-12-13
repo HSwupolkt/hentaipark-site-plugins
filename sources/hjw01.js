@@ -28,24 +28,28 @@ function textOf(node) {
   return node ? String(Park.html.text(node) || '').replace(/\s+/g, ' ').trim() : '';
 }
 function abs(value) {
-  let s = String(value || '').trim().replace(/^`|`$/g, '').replace(/&amp;/g, '&');
-  if (!s) return '';
-  if (s.startsWith('//')) s = 'https:' + s;
-  if (/^http:\/\//i.test(s)) s = s.replace(/^http:/i, 'https:');
-  if (/^https:\/\//i.test(s)) {
-    try { return new URL(s).toString(); } catch (_) { return s; }
-  }
-  let url = (activeHost || BASE) + (s.charAt(0) === '/' ? s : '/' + s);
-  try { url = new URL(url).toString(); } catch (_) {}
-  return url;
+  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
+  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
+  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
+  let url;
+  try { url = new URL(raw, (activeHost || BASE) + '/'); } catch (_) { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  return url.href;
 }
 function imageOf(node) {
-  const img = node && (node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img'));
-  if (!img) return '';
-  const src = img.getAttribute('z-image-loader-url') || img.getAttribute('data-src') ||
-    img.getAttribute('data-original') || img.getAttribute('src') || '';
-  if (!src || /^data:/i.test(src) || /avatar|icon|logo|placeholder/i.test(src)) return '';
-  return abs(src);
+  if (!node) return '';
+  const nodes = node.tagName && node.tagName.toLowerCase() === 'img' ? [node] : Array.from(node.querySelectorAll('img'));
+  for (const img of nodes) {
+    for (const name of ['z-image-loader-url', 'data-src', 'data-original', 'data-lazy-src', 'data-echo', 'src']) {
+      const src = img.getAttribute(name);
+      if (!src || /^(?:data:|javascript:|blob:)/i.test(String(src).trim())) continue;
+      if (/avatar|icon|logo|placeholder|emoji/i.test(src)) continue;
+      const url = abs(src);
+      if (url) return url;
+    }
+  }
+  return '';
 }
 function pageOf(value) {
   return Math.max(1, Math.floor(Number(value) || 1));
@@ -175,7 +179,7 @@ function contentBlocks(doc, workId) {
 Park.register({
   key: 'hjw01',
   name: '海角网',
-  version: '0.2.7',
+  version: '0.2.8',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'article',
