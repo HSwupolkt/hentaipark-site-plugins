@@ -104,7 +104,7 @@ test('AVBEBE：三处来源与自签名 CDN 过滤', async () => {
   const def = loadPlugin(path.join(root, 'sources/avbebe.js'));
   assert.equal(def.homepage, 'https://avbebe.org');
   assert.equal(same(def.domains), same(['avbebe.org', 'avbebe.com']));
-  assert.equal(def.version, '0.1.3');
+  assert.equal(def.version, '0.1.4');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const detail = `<html><body><h1 class="jeg_post_title">测试</h1><div data-item='{"title":"正片","sources":[{"src":"https://t33.cdn2020.com/bad.m3u8"},{"src":"https://52cute.com/acg/watch/42452/video.m3u8"}]}'></div></body></html>`;

@@ -33,13 +33,13 @@
     {
       "key": "avbebe",
       "name": "AVBEBE",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "jav",
       "description": "中文 AV 视频站，支持原站分类、搜索与直链/网页播放",
       "file": "sources/avbebe.js",
-      "sha256": "ebe78940c8fc49efcdc4a862d4820ad4a85976b465a7acbeaf3c0319929ad5ee",
+      "sha256": "c078a66669cba260c54f26043c7942d4a766b2c487ec17fba71a69b187bb8b1d",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/avbebe.js",
       "appDomain": "JAV"

@@ -34,7 +34,7 @@ assert.match(read('hjw01'), /imageDecrypt:/);
 assert.match(read('18j'), /media: \{mode: 'native'/);
 assert.match(read('wxts'), /media: \{mode: 'native'/);
 assert.match(read('avbebe'), /const BASE = 'https:\/\/avbebe\.org'/);
-assert.match(read('avbebe'), /headers: \{Referer: activeBase \|\| BASE\}/);
+assert.match(read('avbebe'), /headers: \{Referer: activeHost \|\| BASE\}/);
 assert.match(read('asmrone'), /voiceLanguageStatus:/);
 assert.match(read('asmrone'), /voiceMediaForm:/);
 
