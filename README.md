@@ -81,16 +81,54 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 ```text
 .
 ├── index.json          # 聚合索引，包含全部站点
-└── sites/
-    ├── yeshe/plugin.js
-    ├── asmrone/plugin.js
-    ├── avbebe/plugin.js
-    ├── yhdm/plugin.js
-    ├── 1anime/plugin.js
-    ├── 18j/plugin.js
-    ├── hjw01/plugin.js
-    ├── wxts/plugin.js
+├── sites/
+│   ├── engines.json    # 同引擎模板映射（仅记录真正重复的引擎）
+│   ├── yeshe/plugin.js
+│   ├── asmrone/plugin.js
+│   ├── avbebe/plugin.js
+│   ├── yhdm/plugin.js
+│   ├── 1anime/plugin.js
+│   ├── 18j/plugin.js
+│   ├── hjw01/plugin.js
+│   ├── wxts/plugin.js
+├── templates/maccms/   # MacCMS 共用线路模板
+├── tools/              # 索引生成、线路同步、真实审计
+└── test/               # 离线回归与发布校验
 ```
+
+## 线路设置
+
+只有真正可互换的页面镜像才提供“访问线路”设置：
+
+- 夜社：`auto` 或 5 个镜像；
+- 第一动漫：`auto` 或 3 个镜像；
+
+`auto` 的尝试顺序是“上次成功线路 → 默认线路 → 其余线路”，只有 DNS、连接、超时等网络错误才换线；固定线路只走所选域名，不自动切换。`www`、裸域、图片 CDN 这类别名不会被包装成线路设置。
+
+## 维护与校验
+
+```bash
+npm ci
+npm run index          # 从脚本清单重建 index.json
+npm run index:check    # 只校验版本、SHA-256、类型、分类和排序
+npm test               # 离线回归 + 索引 + 模板 + 线路测试
+```
+
+修改 MacCMS 共用线路时，先改 `templates/maccms/mirror.js`，再运行：
+
+```bash
+npm run sync:maccms
+npm run sync:maccms:check
+```
+
+真实站点审计需要本机有官方 HentaiPark 源码的 `tools/source-runner`：
+
+```bash
+PARK_APP=/path/to/HentaiPark npm run audit
+PARK_APP=/path/to/HentaiPark node tools/audit.mjs --only=yeshe,1anime --allow-fail
+```
+
+审计会真实走“列表 → 封面 → 详情 → 播放/章节 → 搜索”，结果写入 `sites/audit.json`。离线测试通过不等于站点当前可访问，发布前仍应以真实审计结果为准。
 
 ## 网络说明
 

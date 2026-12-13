@@ -5,13 +5,13 @@
     {
       "key": "yeshe",
       "name": "夜社",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "夜社：按原站导航映射首页、视频、有声、写真、漫画、小说、夜生活、影视，支持阅读与原生播放",
       "file": "sites/yeshe/plugin.js",
-      "sha256": "ce59eb989ad08b8726d9a5e94488c415cdf694d02cb3950451993774559f69e5",
+      "sha256": "647cca82932ee57f5353292b4c4743a8860c4150eae264fe7eed319619d5fb62",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/yeshe/plugin.js",
       "appDomain": "成人视频"
@@ -61,13 +61,13 @@
     {
       "key": "1anime",
       "name": "第一动漫",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "anime",
       "description": "第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放",
       "file": "sites/1anime/plugin.js",
-      "sha256": "7dd1780fa227079140f48ade26a55fd65c8b42f1f99e462f6e297de3d366d4e1",
+      "sha256": "a53179a8a28522387ea21b8ce2922754a2b8747260d659985378350b8e61baba",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sites/1anime/plugin.js",
       "appDomain": "里番"
@@ -133,11 +133,11 @@
       "appDomain": "成人视频"
     },
     {
-      "version": "0.2.0",
+      "version": "0.2.1",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "sha256": "360b0cc5d1d1da32bbea67c412ad8aa5bfc6b27991f9e243da14339ec35ce3b8",
+      "sha256": "c6dbca1df363753d2e6b2dcba88fcfc2bf88fccbe5a840603ae4680b75337df1",
       "apiVersion": 2,
       "appDomain": "成人视频"
     },

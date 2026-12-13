@@ -1,0 +1,18 @@
+{
+  "name": "hentaipark-site-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HentaiPark 第三方站点插件合集：自包含脚本、索引生成、离线测试与真实站点审计",
+  "scripts": {
+    "index": "node tools/build-index.mjs",
+    "index:check": "node tools/build-index.mjs --check",
+    "sync:maccms": "node tools/sync-maccms.mjs",
+    "sync:maccms:check": "node tools/sync-maccms.mjs --check",
+    "test": "node tools/sync-maccms.mjs --check && node test/catalog.test.mjs && node test/index.test.mjs && node test/mirror.test.mjs && node test/template.test.mjs && node test/parser.test.mjs && node test/regression.test.mjs",
+    "audit": "node tools/audit.mjs"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.12"
+  }
+}

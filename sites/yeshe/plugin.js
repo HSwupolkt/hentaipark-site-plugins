@@ -64,8 +64,70 @@ const FEEDS = [
 const LABEL_KIND = {};
 for (const feed of FEEDS) LABEL_KIND[feed.label] = feed.kind;
 
-let active = 0;
+// <mirror-core>
+// MacCMS / 苹果CMS 站点的共用线路核心。
+// 由 tools/sync-maccms.mjs 注入到自包含插件中，不能直接运行。
+let activeMirror = '';
+const MIRROR_STATE_KEY = 'yeshe:mirror';
+const MIRROR_HOSTS = HOSTS;
+const MIRROR_DEFAULT = HOSTS[0];
+const MIRROR_HEADERS = {'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml'};
 const cache = new Map();
+const MIRROR_CACHE = cache;
+const MIRROR_RETRY_CODES = new Set([
+  'NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT',
+  'DNS', 'CONNECTION', 'RESPONSE_STREAM',
+]);
+
+function canSwitchMirror(error) {
+  if (!error) return false;
+  if (MIRROR_RETRY_CODES.has(error.code)) return true;
+  if (error.code === 'HTTP' && Number(error.status) >= 500) return true;
+  return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
+}
+
+// auto：上次成功 → 默认 → 其余线路；固定：只走用户选择的那一条，不再偷偷换线。
+function mirrorOrder(app) {
+  const preferred = app && app.config ? String(app.config.domain || '') : '';
+  if (preferred && preferred !== 'auto') {
+    return MIRROR_HOSTS.indexOf(preferred) >= 0 ? [preferred] : [MIRROR_DEFAULT];
+  }
+  const stored = app && app.store && typeof app.store.get === 'function'
+    ? String(app.store.get(MIRROR_STATE_KEY, '') || '')
+    : '';
+  const list = [];
+  for (const host of [stored, MIRROR_DEFAULT].concat(MIRROR_HOSTS)) {
+    if (MIRROR_HOSTS.indexOf(host) >= 0 && list.indexOf(host) < 0) list.push(host);
+  }
+  return list.length ? list : MIRROR_HOSTS.slice();
+}
+
+async function fetchHtml(app, path) {
+  let lastError = null;
+  for (const host of mirrorOrder(app)) {
+    try {
+      const html = await app.http.text(host + path, {
+        timeout: 20000,
+        headers: MIRROR_HEADERS,
+      });
+      if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
+      activeMirror = host;
+      if (app.store && typeof app.store.set === 'function') app.store.set(MIRROR_STATE_KEY, host);
+      return {html, host};
+    } catch (error) {
+      lastError = error;
+      if (!canSwitchMirror(error)) throw error;
+    }
+  }
+  if (lastError && lastError.code) throw lastError;
+  throw Park.error('NETWORK', '网络连接失败，请稍后重试');
+}
+
+function resetMirrorState() {
+  activeMirror = '';
+  MIRROR_CACHE.clear();
+}
+// </mirror-core>
 
 function textOf(node) {
   if (!node) return '';
@@ -146,35 +208,6 @@ function parsePager(doc, page) {
   const pageTotal = current ? Number(current[2]) : 0;
   const hasNext = pageTotal ? pageNow < pageTotal : Boolean(doc.querySelector('.mac_pages a[title="下一页"]'));
   return {page: pageNow, total: total ? Number(total[1]) : 0, hasNext};
-}
-
-function hostOrder(app) {
-  const preferred = app && app.config ? String(app.config.domain || '') : '';
-  const list = [];
-  if (HOSTS.indexOf(preferred) >= 0) list.push(preferred);
-  list.push(HOSTS[active]);
-  for (const host of HOSTS) if (list.indexOf(host) < 0) list.push(host);
-  return list;
-}
-
-async function fetchHtml(app, path) {
-  let lastError = null;
-  for (const host of hostOrder(app)) {
-    try {
-      const html = await app.http.text(host + path, {
-        timeout: 20000,
-        headers: {'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml'},
-      });
-      if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
-      active = HOSTS.indexOf(host);
-      return {html, host};
-    } catch (error) {
-      lastError = error;
-      if (error && (error.code === 'NOT_FOUND' || error.code === 'PARSE')) throw error;
-    }
-  }
-  if (lastError && lastError.code) throw lastError;
-  throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
 
 function feedPath(feed, page) {
@@ -436,7 +469,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.2',
+  version: '0.2.3',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -460,11 +493,12 @@ Park.register({
   defaultFeed: 'home',
   settings: [{
     key: 'domain',
-    label: '优先域名',
+    label: '访问线路',
     type: 'select',
     default: 'auto',
     values: [{value: 'auto', label: '自动选择'}].concat(HOSTS.map(host => ({value: host, label: host.replace('https://', '')}))),
   }],
+  onSettingsChanged() { resetMirrorState(); },
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
 
   async feed(key, request = {}) {

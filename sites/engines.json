@@ -1,0 +1,8 @@
+{
+  "maccms": {
+    "sites": ["1anime", "yeshe"],
+    "template": "templates/maccms/mirror.js",
+    "shared": ["mirror-core"],
+    "siteSpecific": ["feeds", "cards", "detail", "chapter", "textChapter", "videos", "webVideo"]
+  }
+}

@@ -107,12 +107,22 @@ function blockedPage(html) {
   return /请求被禁止访问|Access denied|Just a moment|cf-chl|Cloudflare Ray ID|验证您是人类|安全验证|人机验证|403 Forbidden/i.test(text) ||
     (/<title>[^<]*(?:Cloudflare|Attention Required|Just a moment)/i.test(text));
 }
+function mirrorOrder(app) {
+  const preferred = app && app.config ? String(app.config.domain || '') : '';
+  if (preferred && preferred !== 'auto') return BASES.indexOf(preferred) >= 0 ? [preferred] : [PAGE_ORIGIN];
+  const list = [];
+  for (const base of [stored, PAGE_ORIGIN].concat(BASES)) {
+    if (BASES.indexOf(base) >= 0 && list.indexOf(base) < 0) list.push(base);
+  }
+  return list.length ? list : BASES.slice();
+}
+
 async function getHtml(app, path) {
   let lastError = null;
   let sawBlock = false;
   let blockUrl = '';
   for (let attempt = 0; attempt < 3; attempt++) {
-    for (const base of BASES) {
+    for (const base of mirrorOrder(app)) {
       for (const mode of (attempt === 0 ? ['native'] : ['native', 'browser'])) {
         try {
           const html = await app.http.text(base + path, {
@@ -120,7 +130,9 @@ async function getHtml(app, path) {
             mode,
             headers: {'User-Agent': UA, Referer: base + '/', Accept: 'text/html,application/xhtml+xml'},
           });
-          if (html && html.length > 80 && !blockedPage(html)) return html;
+          if (html && html.length > 80 && !blockedPage(html)) {
+            return html;
+          }
           if (html && blockedPage(html)) { sawBlock = true; blockUrl = base + path; }
         } catch (error) {
           lastError = error;
@@ -137,7 +149,7 @@ async function getHtml(app, path) {
 }
 
 Park.register({
-  version: '0.2.0',
+  version: '0.2.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -157,6 +169,13 @@ Park.register({
   },
   media: {mode: 'browser', scope: 'session', origin: PAGE_ORIGIN},
   defaultFeed: 'latest',
+  settings: [{
+    key: 'domain',
+    label: '访问线路',
+    type: 'select',
+    default: 'auto',
+    values: [{value: 'auto', label: '自动选择'}].concat(BASES.map(base => ({value: base, label: base.replace('https://', '')}))),
+  }],
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索片名、番号或演员',
 
