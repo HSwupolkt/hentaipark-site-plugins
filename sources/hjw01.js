@@ -143,7 +143,7 @@ function contentBlocks(doc, workId) {
 Park.register({
   key: 'hjw01',
   name: '海角网',
-  version: '0.2.0',
+  version: '0.2.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'article',

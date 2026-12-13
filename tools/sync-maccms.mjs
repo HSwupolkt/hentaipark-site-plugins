@@ -8,12 +8,12 @@ const CHECK = process.argv.includes('--check');
 
 const targets = [
   {
-    file: 'sites/yeshe/plugin.js',
+    file: 'sources/yeshe.js',
     stateKey: 'yeshe:mirror',
     headers: "{'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml'}",
   },
   {
-    file: 'sites/1anime/plugin.js',
+    file: 'sources/1anime.js',
     stateKey: '1anime:mirror',
     headers: "{'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml'}",
   },

@@ -46,7 +46,7 @@ function canSwitchMirror(error) {
 
 // auto：上次成功 → 默认 → 其余线路；固定：只走用户选择的那一条，不再偷偷换线。
 function mirrorOrder(app) {
-  const preferred = app && app.config ? String(app.config.domain || '') : '';
+  const preferred = app && app.config ? String(app.config.mirror || '') : '';
   if (preferred && preferred !== 'auto') {
     return MIRROR_HOSTS.indexOf(preferred) >= 0 ? [preferred] : [MIRROR_DEFAULT];
   }
@@ -482,7 +482,7 @@ async function homeFeed(app) {
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.1',
+  version: '0.1.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -508,7 +508,7 @@ Park.register({
   media: {mode: 'native', scope: 'session', origin: 'https://1anime2026.pro'},
   defaultFeed: 'home',
   settings: [{
-    key: 'domain',
+    key: 'mirror',
     label: '访问线路',
     type: 'select',
     default: 'auto',

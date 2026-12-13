@@ -127,7 +127,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.0',
+  version: '0.2.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

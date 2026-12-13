@@ -71,7 +71,7 @@ test('索引：站点名、版本、软件域和地址完整', async () => {
   assert.equal(index.sources.length, 13);
   for (const source of index.sources) {
     assert.deepEqual([source.name, source.appDomain], expected[source.key], source.key);
-    assert.match(source.url, new RegExp(`/sites/${source.key}/plugin\\.js$`));
+    assert.match(source.url, new RegExp(`/sources/${source.key}\\.js$`));
     assert.match(source.sha256, /^[a-f0-9]{64}$/);
   }
   assert.ok(!JSON.stringify(index).includes('18J。电视'));
@@ -80,7 +80,7 @@ test('索引：站点名、版本、软件域和地址完整', async () => {
 
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['COS', '套图', '里番', '3D', '同人', 'CG', '本本', '漫画']));
   assert.equal(def.defaultFeed, 'cos');
-  assert.equal(def.version, '0.2.0');
+  assert.equal(def.version, '0.2.1');
   const requested = [];
   const ctx = ctxWith([{match: '/listinfo-', body: '<div class="list-col"><a href="/moehome-4-1.html" title="x"><img data-src="https://a.xunge.cyou/a.jpg"></a></div>'}]);
   ctx.http.text = async (url) => { requested.push(url); return '<div class="list-col"><a href="/moehome-4-1.html" title="x"><img data-src="https://a.xunge.cyou/a.jpg"></a></div>'; };
@@ -89,10 +89,10 @@ test('索引：站点名、版本、软件域和地址完整', async () => {
 });
 
 test('AVBEBE：主域、Referer、自签名 CDN 过滤', async () => {
-  const def = loadPlugin(path.join(root, 'sites/avbebe/plugin.js'));
+  const def = loadPlugin(path.join(root, 'sources/avbebe.js'));
   assert.equal(def.homepage, 'https://avbebe.org');
   assert.equal(same(def.domains), same(['avbebe.org', 'avbebe.com']));
-  assert.equal(def.version, '0.1.0');
+  assert.equal(def.version, '0.1.1');
   const detail = `<html><body><h1 class="jeg_post_title">测试</h1><div data-item='{"title":"正片","sources":[{"src":"https://t33.cdn2020.com/bad.m3u8"},{"src":"https://52cute.com/acg/watch/42452/video.m3u8"}]}'></div></body></html>`;
   const ctx = Object.assign(ctxWith([{match: '/archives/42452', body: detail}]), def);
   const videos = await def.videos.call(ctx, '42452');
@@ -101,7 +101,7 @@ test('AVBEBE：主域、Referer、自签名 CDN 过滤', async () => {
 });
 
 test('樱花动漫：cover_image 映射到列表与详情', async () => {
-  const def = loadPlugin(path.join(root, 'sites/yhdm/plugin.js'));
+  const def = loadPlugin(path.join(root, 'sources/yhdm.js'));
   const fixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-list.json'), 'utf8');
   const detailFixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-detail.json'), 'utf8');
   const ctx = ctxWith([
@@ -116,10 +116,10 @@ test('樱花动漫：cover_image 映射到列表与详情', async () => {
 });
 
 test('海角网：侧栏九分类、文字字段、视频块', async () => {
-  const def = loadPlugin(path.join(root, 'sites/hjw01/plugin.js'));
+  const def = loadPlugin(path.join(root, 'sources/hjw01.js'));
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['海角首页', '海角热门', '今日更新', '海角原创', '海角乱伦', '热门吃瓜', '网黄精品', 'AI短剧', '绿帽淫妻']));
   assert.equal(def.defaultFeed, 'home');
-  assert.equal(def.version, '0.2.0');
+  assert.equal(def.version, '0.2.1');
   const detail = `<html><body><h1 class="novel-title">测试帖子</h1><div class="text text-content"><p>第一段</p><p>第二段</p><video src="https://cdn.example.com/a.m3u8"></video></div></body></html>`;
   const ctx = ctxWith([
     {match: '/archives/123/', body: detail},
@@ -134,7 +134,7 @@ test('海角网：侧栏九分类、文字字段、视频块', async () => {
   assert.equal(videos[0].url, 'https://cdn.example.com/a.m3u8');
 });
 
-  assert.equal(def.version, '0.2.1');
+  assert.equal(def.version, '0.2.2');
   const play = `<script>window.MacPlayerConfig = {"url":"https:\\/\\/cdn.example.com\\/hd.m3u8","encrypt":0};</script>`;
   const ctx = ctxWith([
     {match: '/vodplay/14460-1-1.html', body: play},
@@ -144,13 +144,13 @@ test('海角网：侧栏九分类、文字字段、视频块', async () => {
   assert.equal(videos[0].format, 'hls');
 });
 
-  assert.equal(def.version, '0.2.0');
+  assert.equal(def.version, '0.2.1');
   assert.equal(def.media.mode, 'browser');
   const labels = def.feeds.map(feed => feed.label);
   for (const label of ['最新', '成人影片', '热门趋势', '全部自拍', '有码AV', '无码AV', '麻豆传媒']) assert.ok(labels.includes(label), label);
 });
 
-  assert.equal(def.version, '0.2.0');
+  assert.equal(def.version, '0.2.1');
   assert.equal(def.media.mode, 'browser');
   assert.ok(def.feeds.some(feed => feed.key === 'music' && feed.label === '音乐'));
   const urls = [];
@@ -161,14 +161,14 @@ test('海角网：侧栏九分类、文字字段、视频块', async () => {
   assert.match(urls[0], /category=1/);
 });
 
-  assert.equal(def.version, '0.2.0');
+  assert.equal(def.version, '0.2.1');
   assert.equal(def.defaultFeed, 'home');
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['网站首页', '国产视频', '美女正妹', '传媒映画', '国产探花', '日本精选', '中文字幕', '欧美精选', '自拍偷拍', '强制中出', '吃瓜黑料', '明星换脸', '人气女优', '剧情解说', '美女直播', '伦理电影', '动漫番剧', '尤爱视频', '女神视频', '红颜视频', '尤物视频']));
 });
 
 test('ASMR.ONE：语言/媒体形态字段齐全', async () => {
-  const def = loadPlugin(path.join(root, 'sites/asmrone/plugin.js'));
-  assert.equal(def.version, '0.0.4');
+  const def = loadPlugin(path.join(root, 'sources/asmrone.js'));
+  assert.equal(def.version, '0.0.5');
   const works = [
     {id: 1, source_id: 'RJ00000001', title: '中文配音 作品', tags: [{name: '中文配音'}], has_subtitle: false},
     {id: 2, source_id: 'RJ00000002', title: '字幕作品', tags: [], has_subtitle: true},

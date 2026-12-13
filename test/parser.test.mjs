@@ -90,7 +90,7 @@ function test(name, fn) { tests.push({name, fn}); }
 });
 
 test('18J 列表/详情/播放', async () => {
-  const def = loadPlugin(path.join(root, 'sites/18j/plugin.js'));
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
   const detail = `<html><body><h1>测试剧集</h1><meta property="og:image" content="https://18j.tv/a.jpg"><div class="eps-group"><a class="ep" href="/v/38205-1-1/">第1集</a><a class="ep" href="/v/38205-1-2/">第2集</a></div></body></html>`;
   const play = `<script>var player_aaaa={"url":"https://cdn.example.com/a.m3u8","encrypt":0}</script>`;
   const ctx = ctxWith([
@@ -110,7 +110,7 @@ test('18J 列表/详情/播放', async () => {
 });
 
 test('海角网 列表/详情/图文', async () => {
-  const def = loadPlugin(path.join(root, 'sites/hjw01/plugin.js'));
+  const def = loadPlugin(path.join(root, 'sources/hjw01.js'));
   const ctx = ctxWith([
     {match: '/archives/137440/', body: readResearch('hjw_detail.html')},
     {match: '/category/hjyc/', body: readResearch('hjw01_dom.html')},
@@ -126,7 +126,7 @@ test('海角网 列表/详情/图文', async () => {
 });
 
 test('无限臀山 列表/详情/播放', async () => {
-  const def = loadPlugin(path.join(root, 'sites/wxts/plugin.js'));
+  const def = loadPlugin(path.join(root, 'sources/wxts.js'));
   const ctx = ctxWith([
     {match: '/index.php/vod/play/id/643994/sid/1/nid/1.html', body: readResearch('wxts_play_dec.html')},
     {match: '/index.php/vod/type/id/3.html', body: readResearch('wxts_dom.html')},

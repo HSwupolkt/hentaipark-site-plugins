@@ -9,7 +9,7 @@
     "index:check": "node tools/build-index.mjs --check",
     "sync:maccms": "node tools/sync-maccms.mjs",
     "sync:maccms:check": "node tools/sync-maccms.mjs --check",
-    "test": "node tools/sync-maccms.mjs --check && node test/catalog.test.mjs && node test/index.test.mjs && node test/mirror.test.mjs && node test/template.test.mjs && node test/parser.test.mjs && node test/regression.test.mjs",
+    "test": "node tools/sync-maccms.mjs --check && node test/layout.test.mjs && node test/catalog.test.mjs && node test/index.test.mjs && node test/mirror.test.mjs && node test/template.test.mjs && node test/parser.test.mjs && node test/regression.test.mjs",
     "audit": "node tools/audit.mjs"
   },
   "devDependencies": {

@@ -219,7 +219,7 @@ function toChapters(episodes) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.0',
+  version: '0.1.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

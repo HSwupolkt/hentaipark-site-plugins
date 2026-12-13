@@ -88,7 +88,7 @@ function canSwitchMirror(error) {
 
 // auto：上次成功 → 默认 → 其余线路；固定：只走用户选择的那一条，不再偷偷换线。
 function mirrorOrder(app) {
-  const preferred = app && app.config ? String(app.config.domain || '') : '';
+  const preferred = app && app.config ? String(app.config.mirror || '') : '';
   if (preferred && preferred !== 'auto') {
     return MIRROR_HOSTS.indexOf(preferred) >= 0 ? [preferred] : [MIRROR_DEFAULT];
   }
@@ -469,7 +469,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.3',
+  version: '0.2.4',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -492,7 +492,7 @@ Park.register({
   media: {mode: 'native', scope: 'session', origin: 'https://yeshezy2.com'},
   defaultFeed: 'home',
   settings: [{
-    key: 'domain',
+    key: 'mirror',
     label: '访问线路',
     type: 'select',
     default: 'auto',

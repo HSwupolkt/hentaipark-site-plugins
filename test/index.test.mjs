@@ -19,7 +19,7 @@ for (const source of index.sources) {
   assert.match(source.version, /^\d+\.\d+\.\d+$/);
   assert.match(source.minAppVersion, /^\d+\.\d+\.\d+$/);
   assert.match(source.sha256, /^[a-f0-9]{64}$/);
-  assert.equal(source.file, `sites/${source.key}/plugin.js`);
+  assert.equal(source.file, `sources/${source.key}.js`);
   assert.ok(source.url.endsWith(`/${source.file}`));
   const file = path.join(root, source.file);
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), source.sha256);

@@ -16,7 +16,7 @@ assert.equal(index.sources.length, 13);
 for (const source of index.sources) {
   assert.equal(source.name, expectedNames[source.key], source.key + ' 名称');
   assert.equal(source.appDomain, expectedDomains[source.key], source.key + ' 软件域');
-  assert.match(source.url, new RegExp(`/sites/${source.key}/plugin\\.js$`));
+  assert.match(source.url, new RegExp(`/sources/${source.key}\\.js$`));
   const body = fs.readFileSync(path.join(root, source.file));
   assert.equal(crypto.createHash('sha256').update(body).digest('hex'), source.sha256, source.key + ' SHA-256');
   const code = body.toString('utf8');
@@ -25,7 +25,7 @@ for (const source of index.sources) {
   assert.match(code, new RegExp(`type: '${source.type}'`), source.key + ' type');
 }
 
-const read = key => fs.readFileSync(path.join(root, 'sites', key, 'plugin.js'), 'utf8');
+const read = key => fs.readFileSync(path.join(root, 'sources', key + '.js'), 'utf8');
 assert.match(read('hjw01'), /type: 'article'/);
 assert.match(read('hjw01'), /category: 'feed'/);
 assert.match(read('hjw01'), /const FEEDS = \[[\s\S]*?'海角首页'[\s\S]*?'海角热门'[\s\S]*?'今日更新'[\s\S]*?'海角原创'[\s\S]*?'海角乱伦'[\s\S]*?'热门吃瓜'[\s\S]*?'网黄精品'[\s\S]*?'AI短剧'[\s\S]*?'绿帽淫妻'/);

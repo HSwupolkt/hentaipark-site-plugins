@@ -27,9 +27,9 @@ const {loadSource, probeImage} = host;
 
 const keys = ONLY
   ? ONLY.split(',').map(value => value.trim()).filter(Boolean)
-  : fs.readdirSync(path.join(ROOT, 'sites'), {withFileTypes: true})
-      .filter(entry => entry.isDirectory() && fs.existsSync(path.join(ROOT, 'sites', entry.name, 'plugin.js')))
-      .map(entry => entry.name)
+  : fs.readdirSync(path.join(ROOT, 'sources'), {withFileTypes: true})
+      .filter(entry => entry.isFile() && entry.name.endsWith('.js'))
+      .map(entry => entry.name.replace(/\.js$/, ''))
       .sort();
 
 async function probeMedia(url, headers = {}) {
@@ -63,8 +63,8 @@ function stageOf(source, manifest) {
 }
 
 async function audit(key) {
-  const file = path.join(ROOT, 'sites', key, 'plugin.js');
-  if (!fs.existsSync(file)) return {key, ok: false, stage: 'file', why: 'plugin.js 不存在'};
+  const file = path.join(ROOT, 'sources', key + '.js');
+  if (!fs.existsSync(file)) return {key, ok: false, stage: 'file', why: 'sources/' + key + '.js 不存在'};
   const stamp = `__audit_${key}.js`;
   const target = path.join(SOURCES, stamp);
   fs.copyFileSync(file, target);
@@ -196,11 +196,12 @@ const report = {
   pass: pass.length,
   results,
 };
-const output = path.resolve(ROOT, WRITE || 'sites/audit.json');
+const output = path.resolve(ROOT, WRITE || 'audit/latest.json');
 fs.mkdirSync(path.dirname(output), {recursive: true});
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
 if (WRITE_PASS) {
-  fs.writeFileSync(path.join(ROOT, 'sites', 'audit-pass.json'), JSON.stringify({at: report.at, keys: pass.map(result => result.key)}, null, 2) + '\n');
+  fs.mkdirSync(path.join(ROOT, 'audit'), {recursive: true});
+  fs.writeFileSync(path.join(ROOT, 'audit', 'pass.json'), JSON.stringify({at: report.at, keys: pass.map(result => result.key)}, null, 2) + '\n');
 }
 console.log(`审计通过 ${pass.length} / ${results.length}`);
 for (const result of results.filter(item => !item.ok)) {

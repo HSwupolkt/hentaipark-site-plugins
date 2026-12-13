@@ -136,7 +136,7 @@ function playerOf(html) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.0',
+  version: '0.2.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

@@ -21,27 +21,27 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 <tr>
 <td width="138" nowrap><strong>夜社</strong></td>
 <td width="138" nowrap>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;yeshe/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;yeshe.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap><strong>ASMR.ONE</strong></td>
 <td width="138" nowrap>音声</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;asmrone/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;asmrone.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap><strong>AVBEBE</strong></td>
 <td width="138" nowrap>JAV</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;avbebe/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;avbebe.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap><strong>樱花动漫</strong></td>
 <td width="138" nowrap>里番</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;yhdm/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;yhdm.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap><strong>第一动漫</strong></td>
 <td width="138" nowrap>里番</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;1anime/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;1anime.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap>三次元美图</td>
@@ -52,17 +52,17 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 <tr>
 <td width="138" nowrap><strong>18J.TV</strong></td>
 <td width="138" nowrap>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;18j/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;18j.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap><strong>海角网</strong></td>
 <td width="138" nowrap>吃瓜</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;hjw01/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;hjw01.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap><strong>无限臀山</strong></td>
 <td width="138" nowrap>成人视频</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sites/&#8203;wxts/&#8203;plugin.js</code></td>
+<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;wxts.js</code></td>
 </tr>
 <tr>
 <td width="138" nowrap>成人视频</td>
@@ -82,20 +82,25 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 .
 ├── index.json          # 聚合索引，包含全部站点
 ├── AUDIT.md            # 最近一次真实审计快照
-├── sites/
-│   ├── engines.json    # 同引擎模板映射（仅记录真正重复的引擎）
-│   ├── yeshe/plugin.js
-│   ├── asmrone/plugin.js
-│   ├── avbebe/plugin.js
-│   ├── yhdm/plugin.js
-│   ├── 1anime/plugin.js
-│   ├── 18j/plugin.js
-│   ├── hjw01/plugin.js
-│   ├── wxts/plugin.js
+├── engines.json        # 同引擎模板映射（仅记录真正重复的引擎）
+├── docs/               # 站点插件编写规范
+├── sources/            # 一个站点一个脚本，索引直接指向这里
+│   ├── yeshe.js
+│   ├── asmrone.js
+│   ├── avbebe.js
+│   ├── yhdm.js
+│   ├── 1anime.js
+│   ├── 18j.js
+│   ├── hjw01.js
+│   ├── wxts.js
 ├── templates/maccms/   # MacCMS 共用线路模板
 ├── tools/              # 索引生成、线路同步、真实审计
-└── test/               # 离线回归与发布校验
+└── test/               # 离线回归、布局与发布校验
 ```
+
+## 编写模式
+
+新增或重写站点前先读 [`docs/PLUGIN_STYLE.md`](docs/PLUGIN_STYLE.md)：一个站点一个 `sources/<key>.js`，清单自包含，索引直接指向脚本；多域名线路按  的 `routed()` 语义处理，媒体权限固定稳定主域；改完必须重建索引并跑离线测试与真实审计。
 
 ## 线路设置
 
@@ -129,7 +134,7 @@ PARK_APP=/path/to/HentaiPark npm run audit
 PARK_APP=/path/to/HentaiPark node tools/audit.mjs --only=yeshe,1anime --allow-fail
 ```
 
-审计会真实走“列表 → 封面 → 详情 → 播放/章节 → 搜索”，结果写入 `sites/audit.json`；最近一次结果见 [`AUDIT.md`](AUDIT.md)。离线测试通过不等于站点当前可访问，发布前仍应以真实审计结果为准。
+审计会真实走“列表 → 封面 → 详情 → 播放/章节 → 搜索”，结果写入 `audit/latest.json`；最近一次结果见 [`AUDIT.md`](AUDIT.md)。离线测试通过不等于站点当前可访问，发布前仍应以真实审计结果为准。
 
 ## 网络说明
 

@@ -49,26 +49,26 @@ function mirrorContext(config = {}, fail = true) {
 }
 
 for (const [key, defaultHost] of [['yeshe', 'https://yeshezy2.com'], ['1anime', 'https://1anime2026.pro']]) {
-  const def = loadPlugin(path.join(root, 'sites', key, 'plugin.js'));
-  assert.equal(def.settings?.[0]?.key, 'domain', key + ' 设置 key');
+  const def = loadPlugin(path.join(root, 'sources', key + '.js'));
+  assert.equal(def.settings?.[0]?.key, 'mirror', key + ' 设置 key');
   assert.equal(def.settings?.[0]?.label, '访问线路', key + ' 设置名称');
   assert.equal(def.settings?.[0]?.default, 'auto', key + ' 默认自动');
   assert.ok(def.settings[0].values.length > 1, key + ' 有可切换线路');
   assert.equal(typeof def.onSettingsChanged, 'function', key + ' 设置变更清理缓存');
   assert.equal(def.media.origin, defaultHost, key + ' 媒体权限固定使用默认主域');
 
-  const auto = mirrorContext({domain: 'auto'});
+  const auto = mirrorContext({mirror: 'auto'});
   await assert.rejects(() => def.feed.call(auto, 'video', {page: 1}), /network|网络|站点/);
   assert.ok(auto.seen[0].startsWith(defaultHost), key + ' 自动模式先走默认线路：' + auto.seen[0]);
   assert.ok(new Set(auto.seen.map(url => new URL(url).origin)).size > 1, key + ' 自动模式会尝试备用线路');
 
-  const stored = mirrorContext({domain: 'auto'});
+  const stored = mirrorContext({mirror: 'auto'});
   stored.store.set(key + ':mirror', def.settings[0].values[2].value);
   await assert.rejects(() => def.feed.call(stored, 'video', {page: 1}), /network|网络|站点/);
   assert.ok(stored.seen[0].startsWith(def.settings[0].values[2].value), key + ' 自动模式优先上次成功线路');
 
   const fixedHost = def.settings[0].values.find(row => row.value !== 'auto').value;
-  const fixed = mirrorContext({domain: fixedHost});
+  const fixed = mirrorContext({mirror: fixedHost});
   await assert.rejects(() => def.feed.call(fixed, 'video', {page: 1}), /network|网络|站点/);
   assert.ok(fixed.seen.every(url => url.startsWith(fixedHost)), key + ' 固定模式不切换到其他线路');
 }

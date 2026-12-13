@@ -89,7 +89,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.2.0',
+  version: '0.2.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

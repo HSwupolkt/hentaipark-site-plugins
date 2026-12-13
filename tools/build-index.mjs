@@ -1,11 +1,12 @@
-// 从 sites/<key>/plugin.js 生成发布索引；--check 只校验不写入。
+// 从 sources/<key>.js 生成发布索引；--check 只校验不写入。
+// 约定与 单文件插件实现 一致：一个站点一个自包含脚本，索引直接指向脚本。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {readManifest, validateManifest} from './manifest.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SITES = path.join(ROOT, 'sites');
+const SOURCES = path.join(ROOT, 'sources');
 const INDEX = path.join(ROOT, 'index.json');
 const OWNER_REPO = process.env.GITHUB_REPOSITORY || 'HSwupolkt/hentaipark-site-plugins';
 const BRANCH = process.env.INDEX_BRANCH || 'main';
@@ -15,11 +16,11 @@ function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (_) { return fallback; }
 }
 
-function sourceKeys() {
-  return fs.readdirSync(SITES, {withFileTypes: true})
-    .filter(entry => entry.isDirectory() && fs.existsSync(path.join(SITES, entry.name, 'plugin.js')))
+function sourceFiles() {
+  return fs.readdirSync(SOURCES, {withFileTypes: true})
+    .filter(entry => entry.isFile() && entry.name.endsWith('.js') && !entry.name.startsWith('_'))
     .map(entry => entry.name)
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
 }
 
 function sha256(file) {
@@ -28,18 +29,13 @@ function sha256(file) {
 
 const previous = readJson(INDEX, {sources: []});
 const previousByKey = new Map((previous.sources || []).map(source => [source.key, source]));
-const previousOrder = (previous.sources || []).map(source => source.key);
-const keys = sourceKeys();
+const files = sourceFiles();
 
-// 保持现有展示顺序；新增站点追加到末尾并按 key 排序，避免每次构建无意义抖动。
-const order = previousOrder.filter(key => keys.includes(key));
-for (const key of keys) if (!order.includes(key)) order.push(key);
-
-const sources = order.map(key => {
-  const directory = path.join(SITES, key);
-  const file = path.join(directory, 'plugin.js');
-  const def = validateManifest(readManifest(file), path.relative(ROOT, file), key);
-  const relative = path.relative(ROOT, file).split(path.sep).join('/');
+const sources = files.map(file => {
+  const key = path.basename(file, '.js');
+  const absolute = path.join(SOURCES, file);
+  const relative = path.relative(ROOT, absolute).split(path.sep).join('/');
+  const def = validateManifest(readManifest(absolute), relative, key);
   const previousSource = previousByKey.get(key) || {};
   return {
     key,
@@ -50,7 +46,7 @@ const sources = order.map(key => {
     category: def.category,
     description: String(def.description || '').trim(),
     file: relative,
-    sha256: sha256(file),
+    sha256: sha256(absolute),
     apiVersion: 2,
     url: `https://raw.githubusercontent.com/${OWNER_REPO}/refs/heads/${BRANCH}/${relative}`,
     appDomain: previousSource.appDomain || '',
