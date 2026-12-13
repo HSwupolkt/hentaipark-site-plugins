@@ -37,6 +37,14 @@ const MIRROR_RETRY_CODES = new Set([
   'DNS', 'CONNECTION', 'RESPONSE_STREAM',
 ]);
 
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
+}
+
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
@@ -44,11 +52,17 @@ function canSwitchMirror(error) {
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
 }
 
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -77,15 +91,21 @@ async function fetchHtml(app, path) {
         headers: MIRROR_HEADERS,
       });
       if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
+      if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+      }
       activeMirror = host;
       if (app.store && typeof app.store.set === 'function') app.store.set(MIRROR_STATE_KEY, host);
       return {html, host};
     } catch (error) {
+      const confirmed = confirmError(error, MIRROR_DEFAULT);
+      if (confirmed) throw confirmed;
       lastError = error;
+      if (error && error.code === 'NOT_FOUND' && !isDetailPath(path)) { lastError = Park.error('NETWORK', '分类页暂时无法读取'); continue; }
       if (!canSwitchMirror(error)) throw error;
     }
   }
-  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT);
+  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT, path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
@@ -103,19 +123,21 @@ function textOf(node) {
 }
 
 function absolute(host, value) {
-  let text = String(value || '').trim().split('#')[0];
+  let text = String(value || '').trim().split('#')[0].replace(/&amp;/g, '&').replace(/^`|`$/g, '');
   if (!text) return '';
   if (text.startsWith('//')) text = 'https:' + text;
+  if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
   let url;
   if (/^https:\/\//i.test(text)) url = text;
-  else if (text.startsWith('/')) url = host + text;
-  else url = host + '/' + text;
+  else if (text.startsWith('/')) url = (host || activeMirror || MIRROR_DEFAULT) + text;
+  else url = (host || activeMirror || MIRROR_DEFAULT) + '/' + text;
   try {
-    if (new URL(url).pathname === '/') return '';
+    const parsed = new URL(url);
+    if (parsed.pathname === '/') return '';
+    return parsed.toString();
   } catch (error) {
     return '';
   }
-  return url;
 }
 
 function dayOf(value) {
@@ -176,7 +198,7 @@ function imageOf(node) {
   if (!node) return '';
   const img = node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img');
   if (!img) return '';
-  const value = img.getAttribute('data-src') || img.getAttribute('src') || '';
+  const value = img.getAttribute('data-src') || img.getAttribute('data-original') || img.getAttribute('src') || '';
   if (!value || /\/template\//.test(value) || /loading\.gif$/i.test(value)) return '';
   return value;
 }
@@ -516,6 +538,17 @@ async function homeFeed(app) {
     seen.add(key);
     items.push(item);
   });
+  if (!items.length) {
+    doc.querySelectorAll('a[href*="/voddetail/"], a[href*="artdetail-"]').forEach(link => {
+      const box = link.closest('div,li,article') || link.parentElement;
+      const item = homeVideoCard(host, link.matches('.text-list-item') ? link : box);
+      if (!item) return;
+      const key = item.mediaKind + ':' + item.id;
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push(item);
+    });
+  }
   if (!items.length) throw Park.error('PARSE', '首页结构异常');
   return {items, page: 1, hasNext: false};
 }
@@ -523,7 +556,7 @@ async function homeFeed(app) {
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.6',
+  version: '0.1.8',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -541,13 +574,12 @@ Park.register({
   idExample: '226',
   searchHint: '搜索里番、动漫名称或演员（原站搜索只检索影片）',
   imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: 'https://1anime2026.pro', domains: ['577844.xyz', '2233778.xyz', 'pichost.top', 'zipnuz.cn', '1anime2026.pro']},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://1anime2026.pro'},
+  media: {mode: 'native', scope: 'session', origin: 'https://1anime2026.pro', referrerDomains: ['1anime2026.pro', '1anime2026.com', '1anime.me']},
   defaultFeed: 'home',
   settings: [{
     key: 'mirror',
@@ -581,6 +613,18 @@ Park.register({
         if (!item) return;
         if (seen.has(item.id)) return;
         seen.add(item.id);
+        items.push(item);
+      });
+    }
+    if (!items.length) {
+      const selector = feed.kind === 'article' ? 'a[href*="artdetail-"]' : 'a[href*="/voddetail/"]';
+      doc.querySelectorAll(selector).forEach(link => {
+        const box = link.closest('div,li,article') || link.parentElement;
+        const item = feed.kind === 'article' ? articleCard(host, box) : videoCard(host, box, 'video');
+        if (!item) return;
+        const dedupe = item.mediaKind + ':' + item.id;
+        if (seen.has(dedupe)) return;
+        seen.add(dedupe);
         items.push(item);
       });
     }
@@ -633,11 +677,24 @@ Park.register({
     } catch (error) {
       throw Park.error('PARSE', '播放器配置解析失败');
     }
-    if (Number(data.encrypt) === 1) throw Park.error('UNSUPPORTED', '该集播放地址已加密');
-    const url = String(data.url || '').trim();
+    if (Number(data.encrypt) > 0 && !/^https?:\/\//i.test(String(data.url || ''))) {
+      const encoded = String(data.url || '').trim();
+      const attempts = [];
+      try { attempts.push(decodeURIComponent(atob(encoded))); } catch (_) {}
+      try { attempts.push(atob(encoded)); } catch (_) {}
+      const hit = attempts.find(item => /^https?:\/\//i.test(String(item || '').trim()));
+      if (hit) data.url = String(hit).trim();
+    }
+    let url = String(data.url || '').trim().replace(/&amp;/g, '&').replace(/\\\//g, '/');
+    if (url.startsWith('//')) url = 'https:' + url;
+    else if (url.startsWith('/')) url = host + url;
+    else if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
     if (!/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
-    if (!/\.m3u8(?:$|\?)|m3u8\.php|\/hls\/|\.mp4(?:$|\?)/i.test(url)) {
-      throw Park.error('UNSUPPORTED', '该集只提供网页播放器');
+    if (/\.html?(?:$|[?#])|\/vodplay\/|\/play\//i.test(url)) {
+      throw Park.error('UNSUPPORTED', '该集只提供网页播放器，请切换其他线路');
+    }
+    if (!/\.m3u8(?:$|[?#])|m3u8\.php|\.mp4(?:$|[?#])/i.test(url)) {
+      throw Park.error('UNSUPPORTED', '该集没有可识别的视频直链');
     }
     const source = {
       url,
@@ -645,8 +702,8 @@ Park.register({
       preferred: true,
       headers: {Referer: host + '/'},
     };
-    if (/\.m3u8(?:$|\?)|m3u8\.php|\/hls\//i.test(url)) source.format = 'hls';
-    else if (/\.mp4(?:$|\?)/i.test(url)) source.format = 'mp4';
+    if (/\.m3u8(?:$|[?#])|m3u8\.php/i.test(url)) source.format = 'hls';
+    else if (/\.mp4(?:$|[?#])/i.test(url)) source.format = 'mp4';
     return [source];
   },
 

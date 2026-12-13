@@ -29,12 +29,16 @@ const FEEDS = [
 const cache = new Map();
 
 function absolute(value) {
-  const text = String(value || '').trim();
+  const text = String(value || '').trim().replace(/&amp;/g, '&');
   if (!text) return '';
-  if (text.startsWith('//')) return 'https:' + text;
-  if (/^https:\/\//i.test(text)) return text;
-  if (text.startsWith('/')) return BASE + text;
-  return BASE + '/' + text;
+  if (text.startsWith('//')) return new URL('https:' + text).toString();
+  if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
+  if (/^https:\/\//i.test(text)) {
+    try { return new URL(text).toString(); } catch (_) { return text; }
+  }
+  let url = text.startsWith('/') ? BASE + text : BASE + '/' + text;
+  try { url = new URL(url).toString(); } catch (_) {}
+  return url;
 }
 
 function seconds(value) {
@@ -89,7 +93,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.2.2',
+  version: '0.2.4',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -102,14 +106,13 @@ Park.register({
   linkPatterns: ['yhdmanime\\.com/video-player/([0-9a-f]{24})'],
   idPattern: '^([0-9a-f]{24})$',
   idExample: '69ef2d60e6d22866e60ee466',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: BASE, domains: ['zipnuz.cn']},
+  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, 'Referer': BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'native', scope: 'session', origin: BASE, referrerDomains: ['yhdmanime.com']},
   defaultFeed: 'latest',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索作品名、角色名或标签；也可直接粘贴作品链接',
@@ -124,6 +127,15 @@ Park.register({
       });
     } catch (error) {
       if (error && error.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '作品不存在或已下架');
+      if (error && error.code === 'CONFIRM_REQUIRED') {
+        throw Park.error('CLOUDFLARE', '站点验证暂未完成', {url: BASE + '/'});
+      }
+      if (error && error.code === 'HTTP' && [403, 429].includes(Number(error.status))) {
+        throw Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: BASE + '/'});
+      }
+      if (error && error.code === 'HTTP' && Number(error.status) === 410) {
+        throw Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+      }
       throw error;
     }
     if (!payload || typeof payload !== 'object') throw Park.error('PARSE', '站点返回数据格式异常');
@@ -233,9 +245,11 @@ Park.register({
       throw Park.error('UNSUPPORTED', '该作品暂无可播放线路');
     }
     const source = sources.find(row => Number(row.codec) === 1) || sources[0];
+    const url = absolute(source.url);
+    const format = /\.m3u8(?:$|[?#])|m3u8\.php/i.test(url) ? 'hls' : (/\.mp4(?:$|[?#])/i.test(url) ? 'mp4' : undefined);
     return [{
-      url: absolute(source.url),
-      format: 'hls',
+      url,
+      ...(format ? {format} : {}),
       label: '原画',
       preferred: true,
       headers: {Referer: BASE + '/'},

@@ -44,17 +44,31 @@ const CATEGORIES = {
 let activeHost = BASE;
 const cache = new Map();
 
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
+}
+
 function canSwitch(error) {
   if (!error) return false;
   if (RETRY_CODES.has(error.code)) return true;
   if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return RETRY_CODES.has(error.reason) || RETRY_CODES.has(error.failureReason);
 }
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -80,14 +94,14 @@ function hostOf(value) {
 }
 
 function absolute(value, host) {
-  const text = String(value || '').trim();
+  const text = String(value || '').trim().replace(/&amp;/g, '&');
   if (!text || text.startsWith('data:')) return '';
   let url = text;
   if (text.startsWith('//')) url = 'https:' + text;
   else if (text.startsWith('/')) url = host + text;
   else if (!/^https?:\/\//i.test(text)) url = host + '/' + text.replace(/^\.?\//, '');
   url = url.replace(/^http:/i, 'https:');
-  return url.replace(/^https:\/\/(?:www\.)?avbebe\.com(?=\/|$)/i, 'https://avbebe.org');
+  try { return new URL(url).toString(); } catch (_) { return url; }
 }
 
 function idOf(href) {
@@ -96,7 +110,7 @@ function idOf(href) {
 }
 
 function workUrl(id) {
-  return BASE + '/archives/' + encodeURIComponent(String(id));
+  return (activeHost || BASE) + '/archives/' + encodeURIComponent(String(id));
 }
 
 function dateOf(text) {
@@ -118,7 +132,8 @@ function qualityOf(label) {
 function sourceOf(url, label, host) {
   const target = absolute(url, host);
   if (!/^https:\/\//i.test(target)) return null;
-  const hls = /\.m3u8(?:$|[?#])|m3u8\.php|\/hls\//i.test(target);
+  if (/\.html?(?:$|[?#])|\/archives\//i.test(target)) return null;
+  const hls = /\.m3u8(?:$|[?#])|m3u8\.php/i.test(target);
   const mp4 = /\.mp4(?:$|[?#])/i.test(target);
   const format = hls ? 'hls' : (mp4 ? 'mp4' : (extension(target) || 'mp4'));
   const quality = qualityOf(label);
@@ -231,11 +246,24 @@ function iframeOf(html) {
 async function resolvePageMedia(app, page) {
   let current = String(page || '');
   for (let depth = 0; depth < 2 && current; depth += 1) {
-    const html = await app.http.text(current, {
-      timeout: 20000,
-      mode: 'native',
-      headers: {'User-Agent': UA, Referer: activeHost || BASE, Accept: 'text/html,application/xhtml+xml'},
-    });
+    let html;
+    try {
+      html = await app.http.text(current, {
+        timeout: 20000,
+        mode: 'native',
+        headers: {'User-Agent': UA, Referer: activeHost || BASE, Accept: 'text/html,application/xhtml+xml'},
+      });
+    } catch (error) {
+      const confirmed = confirmError(error, BASE);
+      if (confirmed) throw confirmed;
+      if (error && error.code === 'HTTP' && [403, 410].includes(Number(error.status))) {
+        throw Park.error('UNSUPPORTED', '该播放线路暂时不可用，请切换其他线路');
+      }
+      throw error;
+    }
+    if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(String(html || '').slice(0, 65536))) {
+      throw Park.error('CLOUDFLARE', '站点验证暂未完成', {url: (activeHost || BASE) + '/'});
+    }
     const direct = directMediaOf(html);
     if (direct) return direct;
     const next = iframeOf(html);
@@ -319,7 +347,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.5',
+  version: '0.1.7',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -332,14 +360,13 @@ Park.register({
   linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: BASE, domains: ['avbebe.org', 'avbebe.com', 'cdn2020.com']},
+  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, 'Referer': BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'native', scope: 'session', origin: BASE, referrerDomains: ['avbebe.org', 'avbebe.com']},
   settings: [{
     key: 'mirror',
     label: '访问线路',
@@ -372,15 +399,21 @@ Park.register({
           headers: {Referer: host + '/', 'User-Agent': UA},
         });
         if (!html || !/<\/html>|<article|<body/i.test(html)) throw Park.error('PARSE', '站点返回无效数据');
+        if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+          throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+        }
         activeHost = host;
         if (this.store && typeof this.store.set === 'function') this.store.set(MIRROR_KEY, host);
         return {html, doc: Park.html.parse(html), host};
       } catch (error) {
+        const confirmed = confirmError(error, BASE);
+        if (confirmed) throw confirmed;
         lastError = error;
+        if (error && error.code === 'NOT_FOUND' && !isDetailPath(path)) { lastError = Park.error('NETWORK', '分类页暂时无法读取'); continue; }
         if (!canSwitch(error)) throw error;
       }
     }
-    const statusMapped = httpStatusError(lastError, BASE);
+    const statusMapped = httpStatusError(lastError, BASE, path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
     throw Park.error('NETWORK', '网络连接失败，请稍后重试');

@@ -79,6 +79,14 @@ const MIRROR_RETRY_CODES = new Set([
   'DNS', 'CONNECTION', 'RESPONSE_STREAM',
 ]);
 
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
+}
+
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
@@ -86,11 +94,17 @@ function canSwitchMirror(error) {
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
 }
 
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -119,15 +133,21 @@ async function fetchHtml(app, path) {
         headers: MIRROR_HEADERS,
       });
       if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
+      if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+      }
       activeMirror = host;
       if (app.store && typeof app.store.set === 'function') app.store.set(MIRROR_STATE_KEY, host);
       return {html, host};
     } catch (error) {
+      const confirmed = confirmError(error, MIRROR_DEFAULT);
+      if (confirmed) throw confirmed;
       lastError = error;
+      if (error && error.code === 'NOT_FOUND' && !isDetailPath(path)) { lastError = Park.error('NETWORK', '分类页暂时无法读取'); continue; }
       if (!canSwitchMirror(error)) throw error;
     }
   }
-  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT);
+  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT, path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
@@ -145,12 +165,21 @@ function textOf(node) {
 }
 
 function absolute(host, value) {
-  let text = String(value || '').trim().split('#')[0];
+  let text = String(value || '').trim().split('#')[0].replace(/&amp;/g, '&').replace(/^`|`$/g, '');
   if (!text) return '';
   if (text.startsWith('//')) text = 'https:' + text;
-  if (/^https:\/\//i.test(text)) return text;
-  if (text.startsWith('/')) return host + text;
-  return host + '/' + text;
+  if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
+  if (/^https:\/\//i.test(text)) { try { return new URL(text).toString(); } catch (_) { return text; } }
+  let url;
+  if (text.startsWith('/')) url = (host || activeMirror || MIRROR_DEFAULT) + text;
+  else url = (host || activeMirror || MIRROR_DEFAULT) + '/' + text;
+  try {
+    const parsed = new URL(url);
+    if (parsed.pathname === '/') return '';
+    return parsed.toString();
+  } catch (_) {
+    return '';
+  }
 }
 
 function dayOf(value) {
@@ -189,7 +218,7 @@ function coverOf(node) {
   if (!node) return '';
   const img = node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img');
   if (!img) return '';
-  return img.getAttribute('src') || img.getAttribute('data-original') || img.getAttribute('data-src') || '';
+  return img.getAttribute('data-original') || img.getAttribute('data-src') || img.getAttribute('src') || '';
 }
 
 function kindOfCover(cover) {
@@ -277,8 +306,9 @@ function searchItem(host, row) {
 }
 
 function formatOf(url) {
-  if (/\.m3u8(?:$|\?)|m3u8\.php|\/hls\//i.test(String(url || ''))) return 'hls';
-  if (/\.mp4(?:$|\?)/i.test(String(url || ''))) return 'mp4';
+  const value = String(url || '').split('#')[0];
+  if (/\.m3u8(?:$|[?#])|m3u8\.php/i.test(value)) return 'hls';
+  if (/\.mp4(?:$|[?#])/i.test(value)) return 'mp4';
   return '';
 }
 
@@ -353,7 +383,7 @@ function novelChaptersOf(doc) {
 function pagesOfPlay(doc) {
   const pages = [];
   doc.querySelectorAll('.picslist .list img').forEach(img => {
-    const url = img.getAttribute('src') || img.getAttribute('data-original') || '';
+    const url = img.getAttribute('data-original') || img.getAttribute('data-src') || img.getAttribute('src') || '';
     if (/^https:\/\//.test(url)) pages.push({url});
   });
   return pages;
@@ -485,7 +515,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.7',
+  version: '0.2.10',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -499,14 +529,13 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '718173',
   searchHint: '搜索作品名、演员或标签（原站搜索只检索视频库）',
-  imageHeaders: {Referer: 'https://yeshezy2.com/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: 'https://yeshezy2.com', domains: ['yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
+  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy2.com'},
+  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy2.com', referrerDomains: ['yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
   defaultFeed: 'home',
   settings: [{
     key: 'mirror',
@@ -533,6 +562,17 @@ Park.register({
       seen.add(dedupe);
       items.push(item);
     });
+    if (!items.length) {
+      doc.querySelectorAll('a[href*="/voddetail/"], a[href*="/artdetail-"]').forEach(link => {
+        const node = link.closest('.list, li, .module-item, .public-list-box, article, div') || link.parentElement;
+        const item = toItem(host, node, feed.kind);
+        if (!item) return;
+        const dedupe = item.mediaKind + ':' + item.id;
+        if (seen.has(dedupe)) return;
+        seen.add(dedupe);
+        items.push(item);
+      });
+    }
     if (feed.path === 'home') return {items, page: 1, hasNext: false};
     return pageResult(items, page, parsePager(doc, page));
   },
@@ -607,9 +647,14 @@ Park.register({
     }
     if (!episode) episode = episodes[0];
     if (!episode.url) throw Park.error('UNSUPPORTED', '该集没有可播放地址');
+    let url = String(episode.url || '').trim();
+    if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
+    if (!/^https:\/\//i.test(url) || /\.html?(?:$|[?#])|\/vodplay\//i.test(url)) {
+      throw Park.error('UNSUPPORTED', '该集只提供网页播放器，请切换其他线路');
+    }
     return [{
-      url: episode.url,
-      format: formatOf(episode.url) || 'hls',
+      url,
+      format: formatOf(url) || 'hls',
       label: '原画',
       preferred: true,
     }];

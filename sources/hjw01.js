@@ -28,11 +28,16 @@ function textOf(node) {
   return node ? String(Park.html.text(node) || '').replace(/\s+/g, ' ').trim() : '';
 }
 function abs(value) {
-  let s = String(value || '').trim().replace(/^`|`$/g, '');
+  let s = String(value || '').trim().replace(/^`|`$/g, '').replace(/&amp;/g, '&');
   if (!s) return '';
-  if (s.startsWith('//')) return 'https:' + s;
-  if (/^https?:\/\//i.test(s)) return s;
-  return (activeHost || BASE) + (s.charAt(0) === '/' ? s : '/' + s);
+  if (s.startsWith('//')) s = 'https:' + s;
+  if (/^http:\/\//i.test(s)) s = s.replace(/^http:/i, 'https:');
+  if (/^https:\/\//i.test(s)) {
+    try { return new URL(s).toString(); } catch (_) { return s; }
+  }
+  let url = (activeHost || BASE) + (s.charAt(0) === '/' ? s : '/' + s);
+  try { url = new URL(url).toString(); } catch (_) {}
+  return url;
 }
 function imageOf(node) {
   const img = node && (node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img'));
@@ -170,7 +175,7 @@ function contentBlocks(doc, workId) {
 Park.register({
   key: 'hjw01',
   name: '海角网',
-  version: '0.2.5',
+  version: '0.2.7',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'article',
@@ -184,9 +189,8 @@ Park.register({
   idPattern: '^(\\d+)$',
   idExample: '197333',
   imageHeaders: {Referer: SITE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: SITE, domains: ['gyezbp.cn', 'zduyxlivs.cc']},
   imageDecrypt: {type: 'aes-cbc', key: IMG_KEY, iv: IMG_IV},
-  media: {mode: 'native', scope: 'session', origin: SITE},
+  media: {mode: 'native', scope: 'session', origin: SITE, referrerDomains: ['zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com']},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -260,7 +264,7 @@ Park.register({
       mediaKind: 'article',
       language: 'zh',
       description,
-      url: BASE + '/archives/' + value + '/',
+      url: (activeHost || BASE) + '/archives/' + value + '/',
       ...(dateMatch ? {publishedAt: dateMatch[1]} : {}),
       tags: tags.length
         ? [{namespace: 'tag', label: '标签', tags: tags.slice(0, 20).map(name => ({name, keyword: name}))}]
@@ -277,7 +281,7 @@ Park.register({
     const content = contentBlocks(doc, value);
     const images = content.blocks.filter(block => block.type === 'image').map(block => ({
       url: block.url,
-      headers: {Referer: BASE + '/', 'User-Agent': UA},
+      headers: {Referer: (activeHost || BASE) + '/', 'User-Agent': UA},
     }));
     if (!images.length) throw Park.error('UNSUPPORTED', '该帖子没有可读取的图片');
     return {pages: images};
@@ -299,7 +303,7 @@ Park.register({
       label: '原画',
       preferred: true,
       ...(/\.m3u8(?:$|\?)/i.test(url) ? {format: 'hls'} : {}),
-      headers: {Referer: SITE + '/', 'User-Agent': UA},
+      headers: {Referer: (activeHost || BASE) + '/', 'User-Agent': UA},
     }];
   },
 });
@@ -327,16 +331,29 @@ async function resolveFeedPath(app, feed) {
   return feed.fallback || '/';
 }
 
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
+}
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
   return String(error.code || '') === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500);
 }
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 function mirrorOrder(app) {
@@ -368,6 +385,7 @@ async function getHtml(app, path) {
       });
       if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
       const redirect = redirectTargetOf(html);
+      let finalHost = host;
       if (redirect && redirect !== host + path) {
         const target = new URL(redirect, host + path).toString();
         html = await app.http.text(target, {
@@ -375,18 +393,25 @@ async function getHtml(app, path) {
           headers: {'User-Agent': UA, Referer: new URL(target).origin + '/', Accept: 'text/html,application/xhtml+xml'},
         });
         if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
+        // 跳转后的新域名才是后续列表、详情和封面的真实来源。
+        try { finalHost = new URL(target).origin; } catch (_) {}
       }
       if (/upstream connect error|请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) throw Park.error('NETWORK', '站点暂时无法访问');
-      activeHost = host;
+      if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+      }
+      activeHost = finalHost;
       if (app.store && typeof app.store.set === 'function') app.store.set('hjw01:mirror', host);
       return html;
     } catch (error) {
+      const confirmed = confirmError(error, HOSTS[0]);
+      if (confirmed) throw confirmed;
       lastError = error;
       if (error && error.code === 'NOT_FOUND') continue;
       if (!canSwitch(error)) throw error;
     }
   }
-  const statusMapped = httpStatusError(lastError, HOSTS[0]);
+  const statusMapped = httpStatusError(lastError, HOSTS[0], path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '帖子不存在或已下架');
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');

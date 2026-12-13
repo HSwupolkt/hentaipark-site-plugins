@@ -2,21 +2,19 @@
 'use strict';
 
 // 18J.TV：MacCMS 风格视频站。
-// 列表 /、/t/<type>/、/t/<type>/page/<n>/；搜索 /s/wd/<词>/；详情与播放 /v/<id>/、/v/<id>-<sid>-<nid>/。
-// 播放页给出 player_aaaa 或 const source，地址通常是 HLS；统一走原生会话，不把网页地址当媒体。
+// 首页 /、分类 /show/<id>/by/time/、分页 /show/<id>/by/time/page/<n>/；搜索 /s/?wd=<词>；详情 /v/<id>/、播放 /v/<id>-<sid>-<nid>/。
 const BASE = 'https://18j.tv';
 const MIRRORS = ['https://18j.tv', 'https://www.18j.tv'];
+let activeHost = BASE;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FEEDS = [
-  {key: 'new', label: '最新', path: '/'},
-  {key: 'hot', label: '热门', path: '/label/hot/by/time/'},
-  {key: 'cn', label: '国产', path: '/t/1/'},
-  {key: 'jp', label: '日韩', path: '/t/2/'},
-  {key: 'us', label: '欧美', path: '/t/3/'},
-  {key: 'ethics', label: '伦理', path: '/t/4/'},
-  {key: 'ai', label: '成人AI', path: '/t/41/'},
-  {key: 'anime', label: '动漫', path: '/t/5/'},
-  {key: 'other', label: '另类', path: '/t/6/'},
+  {key: 'new', label: '最近更新', path: '/'},
+  {key: 'cn', label: '国产热播', path: '/show/1/by/time/'},
+  {key: 'jp', label: '日韩热播', path: '/show/2/by/time/'},
+  {key: 'us', label: '欧美热播', path: '/show/3/by/time/'},
+  {key: 'ethics', label: '伦理热播', path: '/show/4/by/time/'},
+  {key: 'anime', label: '动漫热播', path: '/show/16/by/time/'},
+  {key: 'other', label: '另类热播', path: '/show/39/by/time/'},
 ];
 
 function textOf(node) {
@@ -25,9 +23,14 @@ function textOf(node) {
 function abs(value) {
   let s = String(value || '').trim().replace(/&amp;/g, '&');
   if (!s) return '';
-  if (s.startsWith('//')) return 'https:' + s;
-  if (/^https?:\/\//i.test(s)) return s;
-  return BASE + (s.charAt(0) === '/' ? s : '/' + s);
+  if (s.startsWith('//')) s = 'https:' + s;
+  if (/^http:\/\//i.test(s)) s = s.replace(/^http:/i, 'https:');
+  if (/^https:\/\//i.test(s)) {
+    try { return new URL(s).toString(); } catch (_) { return s; }
+  }
+  let url = (activeHost || BASE) + (s.charAt(0) === '/' ? s : '/' + s);
+  try { url = new URL(url).toString(); } catch (_) {}
+  return url;
 }
 function pageOf(value) {
   return Math.max(1, Math.floor(Number(value) || 1));
@@ -56,7 +59,7 @@ function cardOf(box, link) {
     cover: abs(cover),
     coverAspect: 1.33,
     mediaKind: 'video',
-    url: BASE + '/v/' + id + '/',
+    url: (activeHost || BASE) + '/v/' + id + '/',
   };
 }
 function cardsOf(doc) {
@@ -129,6 +132,24 @@ function objectAfter(text, key) {
   }
   return '';
 }
+function decodeMediaUrl(value, encrypt) {
+  let url = String(value || '').trim().replace(/&amp;/g, '&').replace(/\\\//g, '/');
+  if (!url) return '';
+  if (Number(encrypt) > 0 && !/^https?:\/\//i.test(url)) {
+    const attempts = [];
+    try { attempts.push(decodeURIComponent(atob(url))); } catch (_) {}
+    try { attempts.push(atob(url)); } catch (_) {}
+    try { attempts.push(decodeURIComponent(url)); } catch (_) {}
+    const hit = attempts.find(item => /^https?:\/\//i.test(String(item || '').trim()));
+    if (hit) url = String(hit).trim();
+  }
+  if (url.startsWith('//')) url = 'https:' + url;
+  if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
+  if (!/^https:\/\//i.test(url)) return '';
+  // 播放页、详情页、错误页不是媒体直链，不能交给 HLS 播放器。
+  if (/\.html?(?:$|[?#])|\/(?:play|vodplay|v)\//i.test(url)) return '';
+  return url;
+}
 function mediaOf(html) {
   const text = String(html || '');
   for (const key of ['player_aaaa', 'MacPlayerConfig']) {
@@ -136,29 +157,48 @@ function mediaOf(html) {
     if (!raw) continue;
     try {
       const data = JSON.parse(raw.replace(/\\\//g, '/'));
-      if (data && typeof data.url === 'string' && /^https?:\/\//i.test(data.url)) return data.url;
-      if (data && typeof data.video === 'string' && /^https?:\/\//i.test(data.video)) return data.video;
+      const value = data && (data.url || data.video || data.src);
+      const url = decodeMediaUrl(value, data && data.encrypt);
+      if (url) return url;
     } catch (_) {}
   }
   let m = /(?:const|let|var)\s+source\s*=\s*["']([^"']+)["']/.exec(text);
-  if (m && /^https?:\/\//i.test(m[1])) return m[1];
+  if (m) {
+    const url = decodeMediaUrl(m[1]);
+    if (url) return url;
+  }
   m = /https?:\\?\/\\?\/[^\s"'<>\\]+?(?:\.m3u8|m3u8\.php|\.mp4)[^\s"'<>\\]*/i.exec(text);
-  return m ? m[0].replace(/\\\//g, '/') : '';
+  return m ? decodeMediaUrl(m[0]) : '';
 }
 function formatOf(url) {
-  const value = String(url || '');
-  return /\.m3u8(?:$|\?)|\/hls\/|m3u8\.php/i.test(value) ? 'hls' : (/\.mp4(?:$|\?)/i.test(value) ? 'mp4' : undefined);
+  const value = String(url || '').split('#')[0];
+  if (/\.m3u8(?:$|[?#])|m3u8\.php/i.test(value)) return 'hls';
+  if (/\.mp4(?:$|[?#])/i.test(value)) return 'mp4';
+  return undefined;
+}
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
 }
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
   return String(error.code || '') === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500);
 }
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 function mirrorOrder(app) {
@@ -180,15 +220,21 @@ async function getHtml(app, path) {
         headers: {'User-Agent': UA, Referer: host + '/', Accept: 'text/html,application/xhtml+xml'},
       });
       if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
+      if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+      }
       if (/upstream connect error|请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) throw Park.error('NETWORK', '站点暂时无法访问');
+      activeHost = host;
       if (app.store && typeof app.store.set === 'function') app.store.set('18j:mirror', host);
       return html;
     } catch (error) {
+      const confirmed = confirmError(error, BASE);
+      if (confirmed) throw confirmed;
       lastError = error;
       if (!canSwitch(error)) throw error;
     }
   }
-  const statusMapped = httpStatusError(lastError, BASE);
+  const statusMapped = httpStatusError(lastError, BASE, path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
@@ -203,7 +249,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.3',
+  version: '0.2.5',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -216,15 +262,14 @@ Park.register({
   linkPatterns: ['18j\\.tv/v/(\\d+)(?:-\\d+-\\d+)?/', '18j\\.tv/voddetail/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '38205',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: BASE, domains: ['cdn2025.life']},
+  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
   // 直链 HLS 统一交给原生播放器，避免浏览器 HLS 对 HEVC/fMP4 编码不支持。
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'native', scope: 'session', origin: BASE, referrerDomains: ['18j.tv', 'www.18j.tv']},
   defaultFeed: 'new',
   settings: [{
     key: 'mirror',
@@ -247,14 +292,9 @@ Park.register({
     if (!keyword) return {items: [], page: 1, hasNext: false};
     if (request.cursor && String(request.cursor).startsWith('/')) return listOf(this, String(request.cursor));
     const enc = encodeURIComponent(keyword);
-    const movie = await listOf(this, '/s/wd/' + enc + '/');
-    let items = movie.items;
-    try {
-      const drama = await listOf(this, '/s/ch/drama/wd/' + enc + '/');
-      const seen = new Set(items.map(item => item.id));
-      items = items.concat(drama.items.filter(item => !seen.has(item.id)));
-    } catch (_) {}
-    return {items, page: pageOf(request.page), hasNext: Boolean(movie.cursor) && items.length > 0, ...(movie.cursor ? {cursor: movie.cursor} : {})};
+    const page = pageOf(request.page);
+    const movie = await listOf(this, '/s/?wd=' + enc + (page > 1 ? '&page=' + page : ''));
+    return {items: movie.items, page, hasNext: Boolean(movie.cursor) && movie.items.length > 0, ...(movie.cursor ? {cursor: movie.cursor} : {})};
   },
 
   async detail(id) {
@@ -295,7 +335,7 @@ Park.register({
       mediaKind: 'video',
       language: 'zh',
       description: ogDesc ? String(ogDesc.getAttribute('content') || '').trim() : '',
-      url: BASE + '/v/' + value + '/',
+      url: (activeHost || BASE) + '/v/' + value + '/',
       tags: tags.length ? [{namespace: 'tag', label: '标签', tags: tags.slice(0, 20).map(name => ({name, keyword: name}))}] : [],
       chapters: chapters.length > 1 ? chapters : null,
       ...(chapters.length === 1 ? {singleChapterId: chapters[0].id} : {}),
@@ -309,14 +349,14 @@ Park.register({
     if (!/^\d+-\d+-\d+$/.test(ep)) ep = value + '-1-1';
     const html = await getHtml(this, '/v/' + ep + '/');
     const url = mediaOf(html);
-    if (!url || !/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
+    if (!url) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
     const format = formatOf(url);
     return [{
       url,
       label: '原画',
       preferred: true,
       ...(format ? {format} : {}),
-      headers: {Referer: BASE + '/', 'User-Agent': UA},
+      headers: {Referer: (activeHost || BASE) + '/', 'User-Agent': UA},
     }];
   },
 });

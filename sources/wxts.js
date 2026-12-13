@@ -27,9 +27,14 @@ function textOf(node) {
 function abs(value) {
   let s = String(value || '').trim().replace(/&amp;/g, '&');
   if (!s) return '';
-  if (s.startsWith('//')) return 'https:' + s;
-  if (/^https?:\/\//i.test(s)) return s;
-  return BASE + (s.charAt(0) === '/' ? s : '/' + s);
+  if (s.startsWith('//')) s = 'https:' + s;
+  if (/^http:\/\//i.test(s)) s = s.replace(/^http:/i, 'https:');
+  if (/^https:\/\//i.test(s)) {
+    try { return new URL(s).toString(); } catch (_) { return s; }
+  }
+  let url = BASE + (s.charAt(0) === '/' ? s : '/' + s);
+  try { url = new URL(url).toString(); } catch (_) {}
+  return url;
 }
 function pageOf(value) {
   return Math.max(1, Math.floor(Number(value) || 1));
@@ -105,13 +110,27 @@ function hasNextPage(doc) {
   });
 }
 
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
+}
+
 async function getHtml(app, path) {
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -121,15 +140,21 @@ async function getHtml(app, path) {
         headers: {'User-Agent': UA, Referer: BASE + '/', Accept: 'text/html,application/xhtml+xml'},
       });
       const html = unwrap(raw);
+      if (html && /Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: BASE + '/'});
+      }
       if (html && html.length > 80 && !/upstream connect error|请求被禁止访问/i.test(html.slice(0, 2000))) return html;
       lastError = Park.error('NETWORK', '站点返回内容为空');
     } catch (error) {
+      const confirmed = confirmError(error, BASE);
+      if (confirmed) throw confirmed;
       lastError = error;
+      if (error && error.code === 'NOT_FOUND' && !isDetailPath(path)) { lastError = Park.error('NETWORK', '分类页暂时无法读取'); continue; }
       if (error && error.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '视频不存在或已下架');
     }
     if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
   }
-  const statusMapped = httpStatusError(lastError, BASE);
+  const statusMapped = httpStatusError(lastError, BASE, path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
@@ -170,20 +195,32 @@ function playerOf(html) {
   return null;
 }
 function mediaUrlOf(data) {
-  let url = String((data && (data.url || data.video || data.src)) || '').trim().replace(/&amp;/g, '&');
+  let url = String((data && (data.url || data.video || data.src)) || '').trim().replace(/&amp;/g, '&').replace(/\\\//g, '/');
+  if (!url) return '';
+  if (Number(data && data.encrypt) > 0 && !/^https?:\/\//i.test(url)) {
+    const attempts = [];
+    try { attempts.push(decodeURIComponent(atob(url))); } catch (_) {}
+    try { attempts.push(atob(url)); } catch (_) {}
+    try { attempts.push(decodeURIComponent(url)); } catch (_) {}
+    const hit = attempts.find(item => /^https?:\/\//i.test(String(item || '').trim()));
+    if (hit) url = String(hit).trim();
+  }
   if (url.startsWith('//')) url = 'https:' + url;
   else if (url.startsWith('/')) url = BASE + url;
   else if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
   return url;
 }
 function formatOf(url) {
-  return /\.m3u8(?:$|\?)|\/hls\/|m3u8\.php/i.test(url) ? 'hls' : (/\.mp4(?:$|\?)/i.test(url) ? 'mp4' : undefined);
+  const value = String(url || '').split('#')[0];
+  if (/\.m3u8(?:$|[?#])|m3u8\.php/i.test(value)) return 'hls';
+  if (/\.mp4(?:$|[?#])/i.test(value)) return 'mp4';
+  return undefined;
 }
 
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.4',
+  version: '0.2.6',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -196,15 +233,14 @@ Park.register({
   linkPatterns: ['wuxiants773\\.com/index\\.php/vod/play/id/(\\d+)/sid/\\d+/nid/\\d+\\.html'],
   idPattern: '^(\\d+(?:-\\d+-\\d+)?)$',
   idExample: '643994-1-1',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: BASE, domains: ['gikygdfzfnasktu.com', 'jkuntubrwjbe.com']},
+  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
   // 实际 HLS 在第三方 CDN，native + session 才能逐跳授权，browser 会拒绝越界导航。
-  media: {mode: 'native', scope: 'session', origin: BASE},
+  media: {mode: 'native', scope: 'session', origin: BASE, referrerDomains: ['wuxiants773.com']},
   defaultFeed: 'latest',
   feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
   searchHint: '搜索视频标题；也可直接粘贴播放页链接',
@@ -257,9 +293,9 @@ Park.register({
     const html = await getHtml(this, path);
     const data = playerOf(html);
     if (!data) throw Park.error('UNSUPPORTED', '播放页没有可读取的播放器配置');
-    if (Number(data.encrypt) === 1) throw Park.error('UNSUPPORTED', '该视频播放地址已加密');
     const url = mediaUrlOf(data);
     if (!url || !/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该视频没有可用的直链播放地址');
+    if (/\.html?(?:$|[?#])|\/index\.php\/vod\//i.test(url)) throw Park.error('UNSUPPORTED', '该视频只提供网页播放器，请切换其他线路');
     const format = formatOf(url);
     return [{
       url,

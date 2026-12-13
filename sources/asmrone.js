@@ -24,6 +24,38 @@ function apiOf(self) {
   return 'https://' + host + '/api';
 }
 
+function requestError(error) {
+  if (!error) return error;
+  if (error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: WEB + '/'});
+  }
+  if (error.code === 'HTTP') {
+    const status = Number(error.status);
+    if (status === 403 || status === 429) {
+      return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: WEB + '/'});
+    }
+    if (status === 404 || status === 410) return Park.error('NOT_FOUND', '作品不存在或已下架');
+    if (status >= 500) return Park.error('NETWORK', '站点接口暂时不可用，请稍后重试');
+  }
+  return error;
+}
+
+async function requestJson(self, url, opts) {
+  try {
+    return await self.http.json(url, opts);
+  } catch (error) {
+    throw requestError(error);
+  }
+}
+
+async function requestPost(self, url, opts) {
+  try {
+    return await self.http.post(url, opts);
+  } catch (error) {
+    throw requestError(error);
+  }
+}
+
 function extOf(value) {
   const text = String(value || '').split(/[?#]/)[0];
   const dot = text.lastIndexOf('.');
@@ -84,8 +116,9 @@ function tagEntries(work) {
 }
 
 function coverOf(work, base) {
-  const url = String((work && (work.mainCoverUrl || work.thumbnailCoverUrl || work.samCoverUrl)) || '');
-  if (/^https:\/\//i.test(url)) return url;
+  let url = String((work && (work.mainCoverUrl || work.thumbnailCoverUrl || work.samCoverUrl)) || '');
+  if (url.startsWith('//')) url = 'https:' + url;
+  if (/^https:\/\//i.test(url)) { try { return new URL(url).toString(); } catch (_) { return url; } }
   if (work && work.id) return base + '/cover/' + encodeURIComponent(String(work.id)) + '.jpg?type=main';
   return '';
 }
@@ -222,7 +255,7 @@ function buildNodes(entries, parentPath) {
 }
 
 async function fetchTracks(self, base, id) {
-  const data = await self.http.json(base + '/tracks/' + encodeURIComponent(id), {params: {v: 1}, timeout: 30000});
+  const data = await requestJson(self, base + '/tracks/' + encodeURIComponent(id), {params: {v: 1}, timeout: 30000});
   if (!Array.isArray(data)) throw Park.error('PARSE', '音轨数据无效');
   return buildNodes(data, []);
 }
@@ -265,12 +298,12 @@ async function resolveWork(self, value) {
   if (!source) throw Park.error('NOT_FOUND', '作品编号无效');
   const base = apiOf(self);
   try {
-    const data = await self.http.json(base + '/workInfo/' + encodeURIComponent(source.slice(2)), {timeout: 20000});
+    const data = await requestJson(self, base + '/workInfo/' + encodeURIComponent(source.slice(2)), {timeout: 20000});
     if (data && typeof data === 'object' && !data.error && (data.title || data.id)) return data;
   } catch (err) {
     if (!err || (err.code !== 'NOT_FOUND' && err.code !== 'HTTP')) throw err;
   }
-  const found = await self.http.json(base + '/search/' + encodeURIComponent(source), {
+  const found = await requestJson(self, base + '/search/' + encodeURIComponent(source), {
     params: {page: 1, pageSize: PAGE_SIZE, order: 'create_date', sort: 'desc', subtitle: 0, includeTranslationWorks: 'true'},
     timeout: 20000,
   });
@@ -336,7 +369,7 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.6',
+  version: '0.0.8',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',
@@ -354,7 +387,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, 'Referer': WEB + '/', 'Accept': 'application/json'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://api.asmr.one'},
+  media: {mode: 'native', scope: 'session', origin: 'https://api.asmr.one', referrerDomains: ['asmr.one', 'asmr-100.com', 'asmr-200.com', 'asmr-300.com']},
   settings: [{
     key: 'apiHost', label: 'API 域名', type: 'select', default: 'api.asmr.one',
     values: [
@@ -380,7 +413,7 @@ Park.register({
     const page = Math.max(1, Math.floor(Number(request.page) || 1));
     const subtitle = request.options && request.options.subtitle ? 1 : 0;
     if (key === 'popular') {
-      const res = await this.http.post(base + '/recommender/popular', {
+      const res = await requestPost(this, base + '/recommender/popular', {
         json: {keyword: ' ', page, pageSize: PAGE_SIZE, subtitle, localSubtitledWorks: [], withPlaylistStatus: []},
         readOnly: true,
         timeout: 25000,
@@ -390,7 +423,7 @@ Park.register({
     const orders = {latest: 'create_date', release: 'release', rating: 'rate_average_2dp', downloads: 'dl_count'};
     const order = orders[key];
     if (!order) throw Park.error('CONFIG', '未知列表');
-    const data = await this.http.json(base + '/works', {
+    const data = await requestJson(this, base + '/works', {
       params: {page, pageSize: PAGE_SIZE, subtitle, order, sort: 'desc'},
       timeout: 25000,
     });
@@ -407,7 +440,7 @@ Park.register({
     const code = canon(keyword);
     const path = code || keyword;
     const base = apiOf(this);
-    const data = await this.http.json(base + '/search/' + encodeURIComponent(path), {
+    const data = await requestJson(this, base + '/search/' + encodeURIComponent(path), {
       params: {
         page, pageSize: PAGE_SIZE, order, sort: 'desc',
         subtitle: filters.subtitle ? 1 : 0, includeTranslationWorks: 'true',
@@ -479,7 +512,7 @@ Park.register({
 
   async random() {
     const base = apiOf(this);
-    const head = await this.http.json(base + '/works', {
+    const head = await requestJson(this, base + '/works', {
       params: {page: 1, pageSize: 1, subtitle: 0, order: 'create_date', sort: 'desc'},
       timeout: 20000,
     });
@@ -487,7 +520,7 @@ Park.register({
     if (!Number.isFinite(total) || total < 1) throw Park.error('PARSE', '站点返回无效数据');
     const pages = Math.min(Math.ceil(total / PAGE_SIZE), 1000);
     const page = 1 + Math.floor(Math.random() * pages);
-    const data = await this.http.json(base + '/works', {
+    const data = await requestJson(this, base + '/works', {
       params: {page, pageSize: PAGE_SIZE, subtitle: 0, order: 'create_date', sort: 'desc'},
       timeout: 20000,
     });

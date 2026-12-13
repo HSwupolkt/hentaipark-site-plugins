@@ -13,6 +13,14 @@ const MIRROR_RETRY_CODES = new Set([
   'DNS', 'CONNECTION', 'RESPONSE_STREAM',
 ]);
 
+
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
+  }
+  return null;
+}
+
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
@@ -20,11 +28,17 @@ function canSwitchMirror(error) {
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
 }
 
-function httpStatusError(error, home) {
+function isDetailPath(path) {
+  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+}
+function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
-  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
-  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  if (status === 410) {
+    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
+  }
+  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -53,15 +67,21 @@ async function fetchHtml(app, path) {
         headers: MIRROR_HEADERS,
       });
       if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
+      if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
+        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+      }
       activeMirror = host;
       if (app.store && typeof app.store.set === 'function') app.store.set(MIRROR_STATE_KEY, host);
       return {html, host};
     } catch (error) {
+      const confirmed = confirmError(error, MIRROR_DEFAULT);
+      if (confirmed) throw confirmed;
       lastError = error;
+      if (error && error.code === 'NOT_FOUND' && !isDetailPath(path)) { lastError = Park.error('NETWORK', '分类页暂时无法读取'); continue; }
       if (!canSwitchMirror(error)) throw error;
     }
   }
-  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT);
+  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT, path);
   if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
