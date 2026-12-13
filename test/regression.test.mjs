@@ -284,6 +284,10 @@ test('全部 13 站点：视频媒体统一 native + session，不声明固定 C
   }
   const hjw = fs.readFileSync(path.join(root, 'sources/hjw01.js'), 'utf8');
   assert.match(hjw, /imageDecrypt:/);
+  const oneanime = fs.readFileSync(path.join(root, 'sources/1anime.js'), 'utf8');
+  assert.match(oneanime, /objectAfter\(html, 'player_aaaa'\)/);
+  assert.ok(!/var\\s\+player_aaaa\\s\*=\\s\*\\(\\{\[\\s\\S\]\*\?\\}\\)/.test(oneanime));
+  assert.match(fs.readFileSync(path.join(root, 'sources/yeshe.js'), 'utf8'), /formatOf\(episode\.url\)/);
     const source = fs.readFileSync(path.join(root, 'sources', key + '.js'), 'utf8');
     assert.ok(!/media: \{mode: 'browser'/.test(source), key + ' 不应使用 browser 媒体');
   }

@@ -131,6 +131,37 @@ function parseId(raw) {
   return {num: m[1], module, id: module === 'art' ? 'artdetail-' + m[1] : m[1]};
 }
 
+function objectAfter(html, name) {
+  const source = String(html || '');
+  const key = source.indexOf(name);
+  if (key < 0) return null;
+  let start = -1;
+  for (let index = key + name.length; index < source.length; index++) {
+    if (source[index] === '{') { start = index; break; }
+    if (source[index] === ';' || source[index] === '<') break;
+  }
+  if (start < 0) return null;
+  let depth = 0;
+  let quote = '';
+  let escaped = false;
+  for (let index = start; index < source.length; index++) {
+    const char = source[index];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === quote) quote = '';
+      continue;
+    }
+    if (char === '"' || char === "'") { quote = char; continue; }
+    if (char === '{') depth++;
+    else if (char === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  return null;
+}
+
 function imageOf(node) {
   if (!node) return '';
   const img = node.tagName && node.tagName.toLowerCase() === 'img' ? node : node.querySelector('img');
@@ -482,7 +513,7 @@ async function homeFeed(app) {
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.3',
+  version: '0.1.4',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -583,18 +614,18 @@ Park.register({
     }
     if (!episode) episode = episodes[0];
     const {html, host} = await fetchHtml(this, episode.path);
-    const m = /var\s+player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/.exec(html);
-    if (!m) throw Park.error('UNSUPPORTED', '播放页没有可读取的播放器配置');
+    const raw = objectAfter(html, 'player_aaaa') || objectAfter(html, 'MacPlayerConfig');
+    if (!raw) throw Park.error('UNSUPPORTED', '播放页没有可读取的播放器配置');
     let data;
     try {
-      data = JSON.parse(m[1]);
+      data = JSON.parse(raw);
     } catch (error) {
       throw Park.error('PARSE', '播放器配置解析失败');
     }
     if (Number(data.encrypt) === 1) throw Park.error('UNSUPPORTED', '该集播放地址已加密');
     const url = String(data.url || '').trim();
     if (!/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
-    if (!/\.m3u8(\?|$)/i.test(url) && !/\.mp4(\?|$)/i.test(url)) {
+    if (!/\.m3u8(?:$|\?)|m3u8\.php|\/hls\/|\.mp4(?:$|\?)/i.test(url)) {
       throw Park.error('UNSUPPORTED', '该集只提供网页播放器');
     }
     const source = {
@@ -603,7 +634,8 @@ Park.register({
       preferred: true,
       headers: {Referer: host + '/'},
     };
-    if (/\.m3u8(\?|$)/i.test(url)) source.format = 'hls';
+    if (/\.m3u8(?:$|\?)|m3u8\.php|\/hls\//i.test(url)) source.format = 'hls';
+    else if (/\.mp4(?:$|\?)/i.test(url)) source.format = 'mp4';
     return [source];
   },
 

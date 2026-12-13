@@ -266,6 +266,12 @@ function searchItem(host, row) {
   };
 }
 
+function formatOf(url) {
+  if (/\.m3u8(?:$|\?)|m3u8\.php|\/hls\//i.test(String(url || ''))) return 'hls';
+  if (/\.mp4(?:$|\?)/i.test(String(url || ''))) return 'mp4';
+  return '';
+}
+
 function episodesOf(doc) {
   const list = [];
   doc.querySelectorAll('.videolist .list').forEach((row, index) => {
@@ -284,7 +290,7 @@ function episodesOf(doc) {
       const m = /setCopyData\(['"]([^'"]+)['"]\)/.exec(onclick);
       if (m) url = m[1].trim();
     }
-    if (!/\.m3u8(\?|$)/i.test(url)) return;
+    if (!formatOf(url)) return;
     const href = button ? String(button.getAttribute('href') || '') : '';
     const parts = /\/vodplay\/\d+-(\d+)-(\d+)\.html/.exec(href);
     list.push({
@@ -469,7 +475,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.5',
+  version: '0.2.6',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -592,7 +598,7 @@ Park.register({
     if (!episode.url) throw Park.error('UNSUPPORTED', '该集没有可播放地址');
     return [{
       url: episode.url,
-      format: 'hls',
+      format: formatOf(episode.url) || 'hls',
       label: '原画',
       preferred: true,
     }];
