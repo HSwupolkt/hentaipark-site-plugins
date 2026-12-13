@@ -55,6 +55,7 @@ for (const [key, defaultHost] of [['yeshe', 'https://yeshezy2.com'], ['1anime', 
   assert.equal(def.settings?.[0]?.default, 'auto', key + ' 默认自动');
   assert.ok(def.settings[0].values.length > 1, key + ' 有可切换线路');
   assert.equal(typeof def.onSettingsChanged, 'function', key + ' 设置变更清理缓存');
+  assert.equal(def.media.origin, defaultHost, key + ' 媒体权限固定使用默认主域');
 
   const auto = mirrorContext({domain: 'auto'});
   await assert.rejects(() => def.feed.call(auto, 'video', {page: 1}), /network|网络|站点/);
