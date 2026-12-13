@@ -110,6 +110,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 - 夜社：`auto` 或 5 个镜像；
 - 第一动漫：`auto` 或 3 个镜像；
+- AVBEBE：`auto` 或 2 个镜像；
 - 18J.TV：`auto` 或 2 个镜像；
 - 海角网：`auto` 或 5 个镜像；
 
