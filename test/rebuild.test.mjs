@@ -56,4 +56,4 @@ for (const key of keys) {
   if (def.type === 'video') assert.ok(def.videos || def.webVideo, key + ' 视频播放入口');
   assert.ok(pattern[key], key + ' 需要记录采用的实现模式');
 }
-console.log('PASS 13 个站点均为自包含单文件，并符合各自的实现模式矩阵');
+console.log('PASS 12 个站点均为自包含单文件，并符合各自的实现模式矩阵');

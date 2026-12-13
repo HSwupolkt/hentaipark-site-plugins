@@ -4,9 +4,9 @@
 // 海角网（hjw01.com）：WordPress 图文社区。
 // 列表 /archives/<id>/，正文在 .text.text-content，按段落 / 图片顺序排版；
 // 图片懒加载属性 z-image-loader-url（可能带反引号），加载需要站点 Referer。
-const SITE = 'https://haijiaowang.com';
+const SITE = 'https://www.zduyxlivs.cc';
 const BASE = SITE;
-const HOSTS = ['https://haijiaowang.com', 'https://www.hjw01.com', 'https://hjw01.com', 'https://hjwang47.com', 'https://hjwang48.com'];
+const HOSTS = [SITE, 'https://zduyxlivs.cc', 'https://haijiaowang.com', 'https://www.hjw01.com', 'https://hjw01.com', 'https://hjwang47.com', 'https://hjwang48.com'];
 const IMG_KEY = 'f5d965df75336270';
 const IMG_IV = '97b60394abc2fbe1';
 let activeHost = SITE;
@@ -170,7 +170,7 @@ function contentBlocks(doc, workId) {
 Park.register({
   key: 'hjw01',
   name: '海角网',
-  version: '0.2.2',
+  version: '0.2.5',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'article',
@@ -179,11 +179,12 @@ Park.register({
   language: 'zh',
   homepage: SITE,
   description: '海角网：吃瓜帖子社区，按原站侧栏分类浏览，支持搜索、图文正文与视频帖子播放',
-  domains: ['haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com'],
-  linkPatterns: ['(?:haijiaowang\\.com|(?:www\\.)?hjw01\\.com|hjwang\\d+\\.com)/archives/(\\d+)/'],
+  domains: ['zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com'],
+  linkPatterns: ['(?:zduyxlivs\\.cc|haijiaowang\\.com|(?:www\\.)?hjw01\\.com|hjwang\\d+\\.com)/archives/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '197333',
   imageHeaders: {Referer: SITE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageNetwork: {mode: 'browser', origin: SITE, domains: ['gyezbp.cn', 'zduyxlivs.cc']},
   imageDecrypt: {type: 'aes-cbc', key: IMG_KEY, iv: IMG_IV},
   media: {mode: 'native', scope: 'session', origin: SITE},
   network: {
@@ -329,7 +330,14 @@ async function resolveFeedPath(app, feed) {
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
-  return String(error.code || '') === 'HTTP' && Number(error.status) >= 500;
+  return String(error.code || '') === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500);
+}
+function httpStatusError(error, home) {
+  if (!error || String(error.code || '') !== 'HTTP') return null;
+  const status = Number(error.status);
+  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  return null;
 }
 function mirrorOrder(app) {
   const preferred = app && app.config ? String(app.config.mirror || app.config.domain || '') : '';
@@ -341,16 +349,33 @@ function mirrorOrder(app) {
   }
   return list.length ? list : HOSTS.slice();
 }
+
+function redirectTargetOf(html) {
+  const text = String(html || '');
+  if (!/加载中|window\.location/i.test(text)) return '';
+  const anchor = /<a[^>]+href=["']([^"']+)["'][^>]*>\s*加载中/i.exec(text);
+  if (anchor) return anchor[1].replace(/&amp;/g, '&');
+  const script = /window\.location(?:\.replace)?\s*(?:\(|=)\s*["']([^"']+)["']/i.exec(text);
+  return script ? script[1].replace(/&amp;/g, '&') : '';
+}
 async function getHtml(app, path) {
   let lastError = null;
   for (const host of mirrorOrder(app)) {
     try {
-      const html = await app.http.text(host + path, {
+      let html = await app.http.text(host + path, {
         timeout: 20000,
-        mode: 'native',
         headers: {'User-Agent': UA, Referer: host + '/', Accept: 'text/html,application/xhtml+xml'},
       });
       if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
+      const redirect = redirectTargetOf(html);
+      if (redirect && redirect !== host + path) {
+        const target = new URL(redirect, host + path).toString();
+        html = await app.http.text(target, {
+          timeout: 20000,
+          headers: {'User-Agent': UA, Referer: new URL(target).origin + '/', Accept: 'text/html,application/xhtml+xml'},
+        });
+        if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
+      }
       if (/upstream connect error|请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) throw Park.error('NETWORK', '站点暂时无法访问');
       activeHost = host;
       if (app.store && typeof app.store.set === 'function') app.store.set('hjw01:mirror', host);
@@ -361,6 +386,8 @@ async function getHtml(app, path) {
       if (!canSwitch(error)) throw error;
     }
   }
+  const statusMapped = httpStatusError(lastError, HOSTS[0]);
+  if (statusMapped) throw statusMapped;
   if (lastError && lastError.code === 'NOT_FOUND') throw Park.error('NOT_FOUND', '帖子不存在或已下架');
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }

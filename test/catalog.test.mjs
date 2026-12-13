@@ -12,7 +12,7 @@ const expectedNames = {
   yeshe: '夜社', asmrone: 'ASMR.ONE', avbebe: 'AVBEBE', yhdm: '樱花动漫',
 };
 
-assert.equal(index.sources.length, 13);
+assert.equal(index.sources.length, 12);
 for (const source of index.sources) {
   assert.equal(source.name, expectedNames[source.key], source.key + ' 名称');
   assert.equal(source.appDomain, expectedDomains[source.key], source.key + ' 软件域');
@@ -38,4 +38,4 @@ assert.match(read('avbebe'), /headers: \{Referer: activeHost \|\| BASE\}/);
 assert.match(read('asmrone'), /voiceLanguageStatus:/);
 assert.match(read('asmrone'), /voiceMediaForm:/);
 
-console.log('PASS 13 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');
+console.log('PASS 12 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');

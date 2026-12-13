@@ -5,13 +5,13 @@
     {
       "key": "yeshe",
       "name": "夜社",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "夜社：按原站导航映射首页、视频、有声、写真、漫画、小说、夜生活、影视，支持阅读与原生播放",
       "file": "sources/yeshe.js",
-      "sha256": "e0368a735b2aa3b80dacd81bf62d224dd5a1624daf37429543f2d8d4a7b90155",
+      "sha256": "0549940ec3ce7c8fcf5d3d818ba5400fed919863fc50c92a933401b71bb06594",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/yeshe.js",
       "appDomain": "成人视频"
@@ -33,13 +33,13 @@
     {
       "key": "avbebe",
       "name": "AVBEBE",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "jav",
       "description": "中文 AV 视频站，支持原站分类、搜索与直链/网页播放",
       "file": "sources/avbebe.js",
-      "sha256": "c078a66669cba260c54f26043c7942d4a766b2c487ec17fba71a69b187bb8b1d",
+      "sha256": "6aa3e6f296e86d4c3e9e5a018bf60de7dd14d768362836f1eb1192de9a7569e4",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/avbebe.js",
       "appDomain": "JAV"
@@ -61,13 +61,13 @@
     {
       "key": "1anime",
       "name": "第一动漫",
-      "version": "0.1.4",
+      "version": "0.1.6",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "anime",
       "description": "第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放",
       "file": "sources/1anime.js",
-      "sha256": "56cc0c2cb315416595ddfb4bb84452d02225d8d9f49d65f9ec10d4d11576d914",
+      "sha256": "b0c6363d6c955f51f0763720943126e2dcde6d41cd6c5067da91b1045f32f469",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/1anime.js",
       "appDomain": "里番"
@@ -82,24 +82,15 @@
       "appDomain": "三次元美图"
     },
     {
-      "version": "0.2.2",
-      "minAppVersion": "0.13.3",
-      "type": "video",
-      "category": "adult",
-      "sha256": "371fc5ceb492e92bcc94ab52176bb142ad14329525f5de781ae1bde9329e34ea",
-      "apiVersion": 2,
-      "appDomain": "成人视频"
-    },
-    {
       "key": "18j",
       "name": "18J.TV",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "18J.TV：国产、日韩、欧美、伦理、成人AI、动漫与另类分类，支持搜索、选集和原生 HLS 播放",
       "file": "sources/18j.js",
-      "sha256": "ff995e90351e43763c48c915a5d3d3a74b86b3603dea8528b8c90b929b8e184d",
+      "sha256": "6e69773bd7b8eeaf65ba89cc4410efd474e089c913b7db5da6115df67a34b103",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/18j.js",
       "appDomain": "成人视频"
@@ -107,13 +98,13 @@
     {
       "key": "hjw01",
       "name": "海角网",
-      "version": "0.2.2",
+      "version": "0.2.5",
       "minAppVersion": "0.13.3",
       "type": "article",
       "category": "feed",
       "description": "海角网：吃瓜帖子社区，按原站侧栏分类浏览，支持搜索、图文正文与视频帖子播放",
       "file": "sources/hjw01.js",
-      "sha256": "805c804be24f8aea7d76048e4ee279afa5296ad9cbb55ad130786f77a47b75c9",
+      "sha256": "a1d8b95ac8b251bef0513be1451c5dadd07382458ff300ea298abb58ae60d820",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/hjw01.js",
       "appDomain": "吃瓜"
@@ -121,41 +112,41 @@
     {
       "key": "wxts",
       "name": "无限臀山",
-      "version": "0.2.2",
+      "version": "0.2.4",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "无限臀山：最新、分类、搜索与原生 HLS 播放",
       "file": "sources/wxts.js",
-      "sha256": "7496b9e777ed419973aeb9935402d42e89a1d78f09572eaeef1b141c0450ef04",
+      "sha256": "9ce35770862c9b952dd94d35647b753195f3afc26c52ead006d1a2310e1a5669",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js",
       "appDomain": "成人视频"
     },
     {
-      "version": "0.2.3",
+      "version": "0.2.4",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "sha256": "795d800d5a3fb8d5d0f2fca37446fc107b13c1e3b2ebf70dd9840a762b37f283",
+      "sha256": "6e904b840e76337ed647c5acfd3dfeb05775bedff104fb21acb2d853bee9041b",
       "apiVersion": 2,
       "appDomain": "成人视频"
     },
     {
-      "version": "0.2.2",
+      "version": "0.2.4",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "sha256": "54cbba600fc7e2cac49b483b87714b89ba110ff2aee7261fe86c765bf9afe9ef",
+      "sha256": "b6aa72bb2009f765ca85f3b18b7541f6811a56aacdd2d3c0d2f195f0cf178c66",
       "apiVersion": 2,
       "appDomain": "成人视频"
     },
     {
-      "version": "0.2.2",
+      "version": "0.2.5",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
-      "sha256": "db3e0f8377cca8eaa777a82f6bf9dcc33ea15be8ece9d9926e3bb9c063fe1f03",
+      "sha256": "2319db36c34065b676650ee70a9cedbbb31428101b31b11a43193f1403a8261c",
       "apiVersion": 2,
       "appDomain": "成人视频"
     }

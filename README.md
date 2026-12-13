@@ -49,9 +49,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 <td width="138" nowrap>三次元美图</td>
 </tr>
 <tr>
-<td width="138" nowrap>成人视频</td>
-</tr>
-<tr>
 <td width="138" nowrap><strong>18J.TV</strong></td>
 <td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;18j.js</code></td>
@@ -112,7 +109,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 - 第一动漫：`auto` 或 3 个镜像；
 - AVBEBE：`auto` 或 2 个镜像；
 - 18J.TV：`auto` 或 2 个镜像；
-- 海角网：`auto` 或 5 个镜像；
+- 海角网：`auto` 或 7 个镜像；
 
 `auto` 的尝试顺序是“上次成功线路 → 默认线路 → 其余线路”，只有 DNS、连接、超时等网络错误才换线；固定线路只走所选域名，不自动切换。`www`、裸域、图片 CDN 这类别名不会被包装成线路设置。
 

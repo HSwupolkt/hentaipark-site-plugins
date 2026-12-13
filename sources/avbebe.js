@@ -12,7 +12,7 @@
  *   1. flowplayer 的 [data-item] JSON，一个 item 一集，sources 内可多清晰度；
  *   2. 原生 <video>/<source>；
  *   3. aiovg 直链；
- *   4. hgcloud/iframe 网页播放，仅在没有直链时回退 webVideo。
+ *   4. hgcloud/iframe 网页播放，仅在能解析出直链时使用；不再回退旧 WebView 网页播放。
  *
  * 媒体：固定主域 avbebe.org 声明权限，实际 CDN 交给 media.scope: 'session'
  * 逐跳授权；不把 t33.cdn2020.com 之类会更换的 CDN 写进 media.domains。
@@ -47,8 +47,15 @@ const cache = new Map();
 function canSwitch(error) {
   if (!error) return false;
   if (RETRY_CODES.has(error.code)) return true;
-  if (error.code === 'HTTP' && Number(error.status) >= 500) return true;
+  if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return RETRY_CODES.has(error.reason) || RETRY_CODES.has(error.failureReason);
+}
+function httpStatusError(error, home) {
+  if (!error || String(error.code || '') !== 'HTTP') return null;
+  const status = Number(error.status);
+  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  return null;
 }
 
 function mirrorOrder(app) {
@@ -201,6 +208,43 @@ function parseList(doc, page, host) {
   };
 }
 
+function directMediaOf(html) {
+  const text = String(html || '').replace(/\\\//g, '/');
+  const patterns = [
+    /https?:\/\/[^\s"'<>\\]+?\.m3u8[^\s"'<>\\]*/i,
+    /https?:\/\/[^\s"'<>\\]+?\.mp4[^\s"'<>\\]*/i,
+    /(?:source|file|src)\s*[:=]\s*["']([^"']+)["']/i,
+  ];
+  for (const pattern of patterns) {
+    const m = pattern.exec(text);
+    if (m) {
+      const value = (m[1] || m[0] || '').trim();
+      if (/^https?:\/\//i.test(value)) return value;
+    }
+  }
+  return '';
+}
+function iframeOf(html) {
+  const m = /<iframe[^>]+src=["']([^"']+)["']/i.exec(String(html || ''));
+  return m ? m[1].replace(/&amp;/g, '&') : '';
+}
+async function resolvePageMedia(app, page) {
+  let current = String(page || '');
+  for (let depth = 0; depth < 2 && current; depth += 1) {
+    const html = await app.http.text(current, {
+      timeout: 20000,
+      mode: 'native',
+      headers: {'User-Agent': UA, Referer: activeHost || BASE, Accept: 'text/html,application/xhtml+xml'},
+    });
+    const direct = directMediaOf(html);
+    if (direct) return direct;
+    const next = iframeOf(html);
+    if (!next || next === current) break;
+    current = /^https?:\/\//i.test(next) ? next : new URL(next, current).toString();
+  }
+  return '';
+}
+
 function parseEpisodes(doc, host) {
   const episodes = [];
   const add = episode => {
@@ -275,7 +319,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.4',
+  version: '0.1.5',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -288,7 +332,8 @@ Park.register({
   linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageNetwork: {mode: 'browser', origin: BASE, domains: ['avbebe.org', 'avbebe.com', 'cdn2020.com']},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -335,7 +380,9 @@ Park.register({
         if (!canSwitch(error)) throw error;
       }
     }
-    if (lastError && lastError.code) throw lastError;
+    const statusMapped = httpStatusError(lastError, BASE);
+  if (statusMapped) throw statusMapped;
+  if (lastError && lastError.code) throw lastError;
     throw Park.error('NETWORK', '网络连接失败，请稍后重试');
   },
 
@@ -387,29 +434,31 @@ Park.register({
     const episodes = await this.episodesOf(id);
     const index = Number(episodeId);
     const episode = Number.isInteger(index) && index >= 0 && index < episodes.length ? episodes[index] : episodes[0];
-    if (!episode) throw Park.error('UNSUPPORTED', '需要在网页中播放');
-    if (episode.page) throw Park.error('UNSUPPORTED', '需要在网页中播放');
+    if (!episode) throw Park.error('UNSUPPORTED', '该作品没有可用的播放线路');
+    if (episode.page) {
+      const direct = await resolvePageMedia(this, episode.page);
+      if (!direct) throw Park.error('UNSUPPORTED', '该线路需要在网页中播放，请切换其他线路');
+      const format = /\.m3u8(?:$|[?#])|\/hls\//i.test(direct) ? 'hls' : (/\.mp4(?:$|[?#])/i.test(direct) ? 'mp4' : undefined);
+      return [{
+        url: direct,
+        label: '原画',
+        preferred: true,
+        ...(format ? {format} : {}),
+        headers: {Referer: episode.page, 'User-Agent': UA},
+      }];
+    }
     const list = episode.sources.map(source => ({
       ...(source.quality ? {quality: source.quality, label: source.label} : {label: '原画'}),
       url: source.url,
       format: source.format === 'hls' ? 'hls' : source.format,
       headers: {Referer: activeHost || BASE},
     }));
-    if (!list.length) throw Park.error('UNSUPPORTED', '需要在网页中播放');
+    if (!list.length) throw Park.error('UNSUPPORTED', '该作品没有可用的直链');
     list.sort((left, right) => (right.quality || 0) - (left.quality || 0));
     list[0].preferred = true;
     return list;
   },
 
-  async webVideo(id, episodeId) {
-    const episodes = await this.episodesOf(id).catch(() => []);
-    const index = Number(episodeId);
-    const episode = Number.isInteger(index) && index >= 0 && index < episodes.length ? episodes[index] : episodes[0];
-    const url = episode && episode.page ? episode.page : workUrl(id);
-    const host = hostOf(url) || 'avbebe.org';
-    const domains = host === 'avbebe.org' ? ['avbebe.org', 'avbebe.com'] : [host, 'avbebe.org', 'avbebe.com'];
-    return {url, navigationDomains: domains, frameDomains: domains};
-  },
 
   async episodesOf(id) {
     const key = String(id);

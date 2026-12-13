@@ -16,8 +16,16 @@ const MIRROR_RETRY_CODES = new Set([
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
-  if (error.code === 'HTTP' && Number(error.status) >= 500) return true;
+  if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
+}
+
+function httpStatusError(error, home) {
+  if (!error || String(error.code || '') !== 'HTTP') return null;
+  const status = Number(error.status);
+  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  return null;
 }
 
 // auto：上次成功 → 默认 → 其余线路；固定：只走用户选择的那一条，不再偷偷换线。
@@ -53,6 +61,8 @@ async function fetchHtml(app, path) {
       if (!canSwitchMirror(error)) throw error;
     }
   }
+  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT);
+  if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }

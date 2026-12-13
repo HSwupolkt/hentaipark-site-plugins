@@ -40,8 +40,16 @@ const MIRROR_RETRY_CODES = new Set([
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
-  if (error.code === 'HTTP' && Number(error.status) >= 500) return true;
+  if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
+}
+
+function httpStatusError(error, home) {
+  if (!error || String(error.code || '') !== 'HTTP') return null;
+  const status = Number(error.status);
+  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  return null;
 }
 
 // auto：上次成功 → 默认 → 其余线路；固定：只走用户选择的那一条，不再偷偷换线。
@@ -77,6 +85,8 @@ async function fetchHtml(app, path) {
       if (!canSwitchMirror(error)) throw error;
     }
   }
+  const statusMapped = httpStatusError(lastError, MIRROR_DEFAULT);
+  if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
@@ -513,7 +523,7 @@ async function homeFeed(app) {
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.4',
+  version: '0.1.6',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -530,7 +540,8 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '226',
   searchHint: '搜索里番、动漫名称或演员（原站搜索只检索影片）',
-  imageHeaders: {'User-Agent': UA},
+  imageHeaders: {'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageNetwork: {mode: 'browser', origin: 'https://1anime2026.pro', domains: ['577844.xyz', '2233778.xyz', 'pichost.top', 'zipnuz.cn', '1anime2026.pro']},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -639,14 +650,5 @@ Park.register({
     return [source];
   },
 
-  async webVideo(id, episodeId) {
-    const entry = await detailOf(this, id);
-    if (entry.kind === 'video' && entry.episodes && entry.episodes.length) {
-      const key = String(episodeId == null ? '' : episodeId);
-      const episode = entry.episodes.find(row => row.id === key) || entry.episodes[0];
-      return {url: entry.host + episode.path};
-    }
-    return {url: entry.detail.url};
-  },
 });
 })();

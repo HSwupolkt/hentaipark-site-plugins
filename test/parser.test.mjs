@@ -76,18 +76,6 @@ function test(name, fn) { tests.push({name, fn}); }
   assert.ok(chapterData.pages.every(row => row.url.startsWith('https://comic.xunge.cyou/')));
 });
 
-  const ctx = ctxWith([
-  ]);
-  const page = await def.feed.call(ctx, 'videos', {page: 1});
-  assert.ok(page.items.length > 0);
-  assert.equal(page.items[0].id, '/video/id-6875127676664.html');
-  assert.ok(page.items[0].title.length > 0);
-  const detail = await def.detail.call(ctx, page.items[0].id);
-  assert.ok(detail.title.length > 0);
-  const videos = await def.videos.call(ctx, page.items[0].id);
-  assert.ok(videos[0].url.startsWith('https://'));
-  assert.equal(videos[0].format, 'hls');
-});
 
 test('18J 列表/详情/播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
@@ -183,6 +171,13 @@ test('无限臀山 列表/详情/播放', async () => {
   const videos = await def.videos.call(ctx, '102289');
   assert.ok(videos[0].url.startsWith('https://'));
   assert.equal(videos[0].format, 'hls');
+
+  const alternate = '<script src="/js/loading.min.js"></script><style>html,body{height:100%}</style>' +
+    home.replace('loading({', 'window.loading = {').replace('});</script>', '};</script>');
+  const altCtx = ctxWith([{match: '/type/1.html', body: alternate}]);
+  const altPage = await def.feed.call(altCtx, 'cn', {page: 1});
+  assert.equal(altPage.items.length, 1);
+  assert.equal(altPage.items[0].id, '102289');
 });
 
 let failed = 0;

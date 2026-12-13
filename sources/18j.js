@@ -152,7 +152,14 @@ function formatOf(url) {
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
-  return String(error.code || '') === 'HTTP' && Number(error.status) >= 500;
+  return String(error.code || '') === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500);
+}
+function httpStatusError(error, home) {
+  if (!error || String(error.code || '') !== 'HTTP') return null;
+  const status = Number(error.status);
+  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  return null;
 }
 function mirrorOrder(app) {
   const preferred = app && app.config ? String(app.config.mirror || app.config.domain || '') : '';
@@ -170,7 +177,6 @@ async function getHtml(app, path) {
     try {
       const html = await app.http.text(host + path, {
         timeout: 20000,
-        mode: 'native',
         headers: {'User-Agent': UA, Referer: host + '/', Accept: 'text/html,application/xhtml+xml'},
       });
       if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
@@ -182,6 +188,8 @@ async function getHtml(app, path) {
       if (!canSwitch(error)) throw error;
     }
   }
+  const statusMapped = httpStatusError(lastError, BASE);
+  if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
@@ -195,7 +203,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.2',
+  version: '0.2.3',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -209,6 +217,7 @@ Park.register({
   idPattern: '^(\\d+)$',
   idExample: '38205',
   imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
+  imageNetwork: {mode: 'browser', origin: BASE, domains: ['cdn2025.life']},
   network: {
     mode: 'auto',
     vpnHint: true,

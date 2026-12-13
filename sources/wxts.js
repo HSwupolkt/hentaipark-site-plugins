@@ -104,13 +104,20 @@ function hasNextPage(doc) {
     return label === '下一页' || /next/i.test(rel) || /下一页|next/i.test(String(a.getAttribute('aria-label') || ''));
   });
 }
+
+function httpStatusError(error, home) {
+  if (!error || String(error.code || '') !== 'HTTP') return null;
+  const status = Number(error.status);
+  if (status === 410) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+  if (status === 403) return Park.error('CONFIRM_REQUIRED', '站点拒绝访问（HTTP 403），请在应用内打开页面确认后重试', {url: error.url || home || ''});
+  return null;
+}
 async function getHtml(app, path) {
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const raw = await app.http.text(BASE + path, {
         timeout: 20000,
-        mode: 'native',
         headers: {'User-Agent': UA, Referer: BASE + '/', Accept: 'text/html,application/xhtml+xml'},
       });
       const html = unwrap(raw);
@@ -122,6 +129,8 @@ async function getHtml(app, path) {
     }
     if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
   }
+  const statusMapped = httpStatusError(lastError, BASE);
+  if (statusMapped) throw statusMapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
@@ -174,7 +183,7 @@ function formatOf(url) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.2',
+  version: '0.2.4',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -188,7 +197,7 @@ Park.register({
   idPattern: '^(\\d+(?:-\\d+-\\d+)?)$',
   idExample: '643994-1-1',
   imageHeaders: {Referer: BASE + '/', 'User-Agent': UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'},
-  imageNetwork: {mode: 'browser', origin: BASE, domains: ['gikygdfzfnasktu.com']},
+  imageNetwork: {mode: 'browser', origin: BASE, domains: ['gikygdfzfnasktu.com', 'jkuntubrwjbe.com']},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -261,10 +270,5 @@ Park.register({
     }];
   },
 
-  async webVideo(id) {
-    const path = playPath(id);
-    if (!path) throw Park.error('NOT_FOUND', '视频不存在或已下架');
-    return {url: BASE + path, navigationDomains: ['wuxiants773.com'], frameDomains: ['wuxiants773.com']};
-  },
 });
 })();
