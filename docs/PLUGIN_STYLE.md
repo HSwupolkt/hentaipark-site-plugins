@@ -188,3 +188,20 @@ MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S
 | 网络连接失败 | 镜像选择/Cloudflare/线路不可达 | `mirror` 设置 + 网络错误才换线 + 验证页检测 |
 | 封面不显示 | 第三方图片 CDN 未授权，或加密图未解密 | `imageNetwork` / `imageDecrypt` |
 | 分类错位、视频识别成图片 | 照搬引擎默认分类，未按原站导航 | `feeds` 只来自原站；逐项 `mediaKind` |
+
+## 13 站点重建矩阵（2026-12-13）
+
+“完全按两个仓库重建”不等于 13 个都套同一份 DOM 模板；按站点类型选择实现，但每个文件都保持  的单文件自包含、 的媒体权限和  的线路/设置语义。
+
+| 站点 | 采用方式 | 站点类型 | 线路/媒体 |
+| --- | --- | --- | --- |
+| 夜社 | MacCMS +  `mirror-core` | 视频/图文/小说混合 | 5 域名，`auto`/固定线路 |
+| ASMR.ONE |  API adapter | 音声 | API 域名设置，原生会话 |
+| AVBEBE |  WordPress +  mirror | 视频 | 2 域名，`auto`/固定线路 |
+| 樱花动漫 |  Next.js API adapter | 视频 | 单主域，原生会话 |
+| 第一动漫 | MacCMS +  `mirror-core` | 视频/图文 | 3 域名，`auto`/固定线路 |
+| 18J.TV |  MacCMS +  mirror | 视频 | 2 域名，`auto`/固定线路 |
+| 海角网 |  WordPress + `imageDecrypt` | 图文/视频 | 5 域名，AES 封面 |
+| 无限臀山 |  MacCMS + session media | 视频 | 单主域，第三方 CDN 会话授权 |
+
+`test/rebuild.test.mjs` 会逐项检查：IIFE 自包含、`Park.register`、无外部模块、`feeds`/`defaultFeed`、`media native + session`、多域名 `mirror`、类型对应播放入口；新增站点也必须先过这张矩阵。
