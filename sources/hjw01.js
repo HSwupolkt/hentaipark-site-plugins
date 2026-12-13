@@ -4,9 +4,10 @@
 // 海角网（hjw01.com）：WordPress 图文社区。
 // 列表 /archives/<id>/，正文在 .text.text-content，按段落 / 图片顺序排版；
 // 图片懒加载属性 z-image-loader-url（可能带反引号），加载需要站点 Referer。
-const SITE = 'https://www.zduyxlivs.cc';
+const SITE = 'https://accept.ilcocphg.cc';
 const BASE = SITE;
-const HOSTS = [SITE, 'https://zduyxlivs.cc', 'https://haijiaowang.com', 'https://www.hjw01.com', 'https://hjw01.com', 'https://hjwang47.com', 'https://hjwang48.com'];
+const HOSTS = [SITE, 'https://bill.ilcocphg.cc', 'https://butter.ilcocphg.cc', 'https://haijiaowang.com', 'https://www.hjw01.com', 'https://hjw01.com', 'https://hjwang47.com', 'https://hjwang48.com'];
+const SITE_HOST_SUFFIXES = ['ilcocphg.cc', 'zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com'];
 const IMG_KEY = 'f5d965df75336270';
 const IMG_IV = '97b60394abc2fbe1';
 let activeHost = SITE;
@@ -35,6 +36,15 @@ function abs(value) {
   try { url = new URL(raw, (activeHost || BASE) + '/'); } catch (_) { return ''; }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
   if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  try {
+    const active = new URL(activeHost || BASE);
+    const isSite = SITE_HOST_SUFFIXES.some(suffix => url.hostname === suffix || url.hostname.endsWith('.' + suffix));
+    if (isSite && url.hostname !== active.hostname) {
+      url.protocol = 'https:';
+      url.hostname = active.hostname;
+      url.port = '';
+    }
+  } catch (_) {}
   return url.href;
 }
 function imageOf(node) {
@@ -55,9 +65,9 @@ function pageOf(value) {
   return Math.max(1, Math.floor(Number(value) || 1));
 }
 function cardOf(row) {
-  const link = row.querySelector('a[href^="/archives/"]');
+  const link = row.querySelector('a[href*="/archives/"]');
   if (!link) return null;
-  const m = /^\/archives\/(\d+)\//.exec(String(link.getAttribute('href') || ''));
+  const m = /(?:^|\/)archives\/(\d+)\//.exec(String(link.getAttribute('href') || ''));
   if (!m) return null;
   const title = String(link.getAttribute('title') || textOf(row.querySelector('.xqbj-list-rows-image-title, h3, h2')) || textOf(link)).trim();
   if (!title || title.includes('倒计时') && title.includes('充值')) return null;
@@ -81,8 +91,8 @@ function cardsOf(doc) {
     out.push(item);
   });
   if (!out.length) {
-    doc.querySelectorAll('a[href^="/archives/"]').forEach(link => {
-      const m = /^\/archives\/(\d+)\//.exec(String(link.getAttribute('href') || ''));
+    doc.querySelectorAll('a[href*="/archives/"]').forEach(link => {
+      const m = /(?:^|\/)archives\/(\d+)\//.exec(String(link.getAttribute('href') || ''));
       if (!m || seen.has(m[1])) return;
       const box = link.closest('.xqbj-list-rows, article, li, div') || link.parentElement;
       const item = cardOf(box);
@@ -179,7 +189,7 @@ function contentBlocks(doc, workId) {
 Park.register({
   key: 'hjw01',
   name: '海角网',
-  version: '0.2.8',
+  version: '0.2.10',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'article',
@@ -188,13 +198,13 @@ Park.register({
   language: 'zh',
   homepage: SITE,
   description: '海角网：吃瓜帖子社区，按原站侧栏分类浏览，支持搜索、图文正文与视频帖子播放',
-  domains: ['zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com'],
-  linkPatterns: ['(?:zduyxlivs\\.cc|haijiaowang\\.com|(?:www\\.)?hjw01\\.com|hjwang\\d+\\.com)/archives/(\\d+)/'],
+  domains: ['ilcocphg.cc', 'zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com', 'tukqxb.cn', 'gyezbp.cn', 'ohjzmm.cn'],
+  linkPatterns: ['(?:ilcocphg\\.cc|zduyxlivs\\.cc|haijiaowang\\.com|(?:www\\.)?hjw01\\.com|hjwang\\d+\\.com)/archives/(\\d+)/'],
   idPattern: '^(\\d+)$',
   idExample: '197333',
-  imageHeaders: {Referer: SITE + '/'},
+  imageHeaders: {Referer: SITE + '/', 'User-Agent': UA},
   imageDecrypt: {type: 'aes-cbc', key: IMG_KEY, iv: IMG_IV},
-  media: {mode: 'native', scope: 'session', origin: SITE, referrerDomains: ['zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com']},
+  media: {mode: 'native', scope: 'session', origin: SITE, referrerDomains: ['ilcocphg.cc', 'zduyxlivs.cc', 'haijiaowang.com', 'hjw01.com', 'hjwang47.com', 'hjwang48.com', 'ohjzmm.cn']},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -345,7 +355,7 @@ function confirmError(error, home) {
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
-  return String(error.code || '') === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500);
+  return String(error.code || '') === 'HTTP' && ([403, 410, 429, 466].includes(Number(error.status)) || Number(error.status) >= 500);
 }
 function isDetailPath(path) {
   return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
@@ -357,7 +367,7 @@ function httpStatusError(error, home, path) {
     if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
     return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
   }
-  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
+  if (status === 403 || status === 466) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 function mirrorOrder(app) {
@@ -402,7 +412,7 @@ async function getHtml(app, path) {
       }
       if (/upstream connect error|请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) throw Park.error('NETWORK', '站点暂时无法访问');
       if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
-        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+        throw Park.error('CLOUDFLARE', '站点要求人机验证', {url: host + '/'});
       }
       activeHost = finalHost;
       if (app.store && typeof app.store.set === 'function') app.store.set('hjw01:mirror', host);

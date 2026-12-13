@@ -46,9 +46,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;1anime.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap>三次元美图</td>
-</tr>
-<tr>
 <td width="138" nowrap><strong>18J.TV</strong></td>
 <td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;18j.js</code></td>

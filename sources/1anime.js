@@ -48,7 +48,7 @@ function confirmError(error, home) {
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
-  if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
+  if (error.code === 'HTTP' && ([403, 410, 429, 466].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
 }
 
@@ -62,7 +62,7 @@ function httpStatusError(error, home, path) {
     if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
     return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
   }
-  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
+  if (status === 403 || status === 466) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -92,7 +92,7 @@ async function fetchHtml(app, path) {
       });
       if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
       if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
-        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+        throw Park.error('CLOUDFLARE', '站点要求人机验证', {url: host + '/'});
       }
       activeMirror = host;
       if (app.store && typeof app.store.set === 'function') app.store.set(MIRROR_STATE_KEY, host);
@@ -133,6 +133,12 @@ function absolute(host, value) {
   else url = (host || activeMirror || MIRROR_DEFAULT) + '/' + text;
   try {
     const parsed = new URL(url);
+    const active = new URL(activeMirror || MIRROR_DEFAULT);
+    if (/(^|\.)1anime(?:2026)?\.(?:me|pro|com)$/i.test(parsed.hostname) && parsed.hostname !== active.hostname) {
+      parsed.protocol = 'https:';
+      parsed.hostname = active.hostname;
+      parsed.port = '';
+    }
     if (parsed.pathname === '/') return '';
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return '';
     if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(parsed.hostname)) return '';
@@ -285,7 +291,9 @@ function articleCard(host, node) {
   const meta = textOf(node.querySelector('.detail p.margin-0'));
   const category = (/(?:分类|类型)[：:]\s*(\S+)/.exec(meta) || [])[1] || '';
   const date = dayOf(meta);
-  const cover = absolute(host, imageOf(node));
+  const lazy = node.querySelector('.thumb [data-src], .thumb [data-original], a[data-src], a[data-original]');
+  const lazySrc = lazy ? (lazy.getAttribute('data-src') || lazy.getAttribute('data-original') || '') : '';
+  const cover = absolute(host, imageOf(node) || lazySrc);
   const description = textOf(node.querySelector('.detail p.hidden-sm'));
   return {
     id: parsed.id,
@@ -532,6 +540,23 @@ function pageResult(items, page, pager, total) {
   return result;
 }
 
+async function fillMissingCovers(app, items) {
+  let left = 12;
+  for (const item of items) {
+    if (item.cover || left <= 0 || !/^https:\/\//.test(item.url)) continue;
+    left--;
+    try {
+      const path = new URL(item.url).pathname;
+      const {html, host} = await fetchHtml(app, path);
+      const doc = Park.html.parse(html);
+      const meta = doc.querySelector('meta[property="og:image"], meta[name="twitter:image"]');
+      const cover = absolute(host, (meta && meta.getAttribute('content')) || imageOf(doc.querySelector('.news-content')));
+      if (cover) item.cover = cover;
+    } catch (_) {}
+  }
+  return items;
+}
+
 async function homeFeed(app) {
   const {html, host} = await fetchHtml(app, '/');
   const doc = Park.html.parse(html);
@@ -558,22 +583,24 @@ async function homeFeed(app) {
     });
   }
   if (!items.length) throw Park.error('PARSE', '首页结构异常');
-  return {items, page: 1, hasNext: false};
+  await fillMissingCovers(app, items);
+  const shown = items.filter(item => item.cover);
+  return {items: shown.length ? shown : items, page: 1, hasNext: false};
 }
 
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.9',
+  version: '0.1.11',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
   category: 'anime',
   color: '#E5355F',
   language: 'zh',
-  homepage: 'https://1anime.me',
+  homepage: 'https://1anime2026.pro',
   description: '第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放',
-  domains: ['1anime.me', '1anime2026.pro', '1anime2026.com'],
+  domains: ['1anime.me', '1anime2026.pro', '1anime2026.com', '577844.xyz', '6782563.xyz', 'i0.wp.com'],
   linkPatterns: [
     '(?:1anime\\.me|1anime2026\\.(?:pro|com))/voddetail/(\\d+)\\.html',
     '(?:1anime\\.me|1anime2026\\.(?:pro|com))/(artdetail-\\d+)\\.html',
@@ -581,13 +608,13 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '226',
   searchHint: '搜索里番、动漫名称或演员（原站搜索只检索影片）',
-  imageHeaders: {Referer: 'https://1anime.me/'},
+  imageHeaders: {Referer: 'https://1anime2026.pro/', 'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://1anime2026.pro', referrerDomains: ['1anime2026.pro', '1anime2026.com', '1anime.me']},
+  media: {mode: 'native', scope: 'session', origin: 'https://1anime2026.pro', referrerDomains: ['1anime2026.pro', '1anime2026.com', '1anime.me', '577844.xyz', '6782563.xyz']},
   defaultFeed: 'home',
   settings: [{
     key: 'mirror',
@@ -637,6 +664,9 @@ Park.register({
       });
     }
     if (!items.length) throw Park.error('PARSE', '列表页结构异常');
+    await fillMissingCovers(this, items);
+    const shown = items.filter(item => item.cover);
+    if (shown.length) items.splice(0, items.length, ...shown);
     const pager = feed.tid === '3' ? {totalPages: 1, hasNext: false} : pagerOf(doc, page);
     return pageResult(items, page, pager, totalOf(doc));
   },

@@ -55,7 +55,7 @@ function confirmError(error, home) {
 function canSwitch(error) {
   if (!error) return false;
   if (RETRY_CODES.has(error.code)) return true;
-  if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
+  if (error.code === 'HTTP' && ([403, 410, 429, 466].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return RETRY_CODES.has(error.reason) || RETRY_CODES.has(error.failureReason);
 }
 function isDetailPath(path) {
@@ -68,7 +68,7 @@ function httpStatusError(error, home, path) {
     if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
     return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
   }
-  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
+  if (status === 403 || status === 466) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -101,7 +101,16 @@ function absolute(value, host) {
   else if (text.startsWith('/')) url = host + text;
   else if (!/^https?:\/\//i.test(text)) url = host + '/' + text.replace(/^\.?\//, '');
   url = url.replace(/^http:/i, 'https:');
-  try { return new URL(url).toString(); } catch (_) { return url; }
+  try {
+    const parsed = new URL(url);
+    const active = new URL(activeHost || BASE);
+    if (/(^|\.)avbebe\.com$/i.test(parsed.hostname) && parsed.hostname !== active.hostname) {
+      parsed.protocol = 'https:';
+      parsed.hostname = active.hostname;
+      parsed.port = '';
+    }
+    return parsed.toString();
+  } catch (_) { return url; }
 }
 
 function imageOf(node, host) {
@@ -227,8 +236,9 @@ function parseList(doc, page, host) {
   }
   const counter = /Page\s+(\d+)\s+of\s+(\d+)/i.exec(Park.html.text(doc.body));
   const hasNext = counter ? page < Number(counter[2]) : maxPage > page;
+  const shown = items.filter(item => item.cover);
   return {
-    items,
+    items: shown.length ? shown : items,
     page,
     ...(maxPage > page ? {totalPages: maxPage} : {}),
     hasNext,
@@ -360,7 +370,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.8',
+  version: '0.1.10',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -373,7 +383,7 @@ Park.register({
   linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
-  imageHeaders: {Referer: BASE + '/'},
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,
@@ -413,7 +423,7 @@ Park.register({
         });
         if (!html || !/<\/html>|<article|<body/i.test(html)) throw Park.error('PARSE', '站点返回无效数据');
         if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
-          throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+          throw Park.error('CLOUDFLARE', '站点要求人机验证', {url: host + '/'});
         }
         activeHost = host;
         if (this.store && typeof this.store.set === 'function') this.store.set(MIRROR_KEY, host);

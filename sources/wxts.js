@@ -142,7 +142,7 @@ function httpStatusError(error, home, path) {
     if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
     return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
   }
-  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
+  if (status === 403 || status === 466) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -163,7 +163,7 @@ async function getHtml(app, path) {
       });
       const html = unwrap(raw);
       if (html && /Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
-        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: BASE + '/'});
+        throw Park.error('CLOUDFLARE', '站点要求人机验证', {url: BASE + '/'});
       }
       if (html && html.length > 80 && !/upstream connect error|请求被禁止访问/i.test(html.slice(0, 2000))) return html;
       lastError = Park.error('NETWORK', '站点返回内容为空');
@@ -242,7 +242,7 @@ function formatOf(url) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.7',
+  version: '0.2.9',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -255,7 +255,7 @@ Park.register({
   linkPatterns: ['wuxiants773\\.com/index\\.php/vod/play/id/(\\d+)/sid/\\d+/nid/\\d+\\.html'],
   idPattern: '^(\\d+(?:-\\d+-\\d+)?)$',
   idExample: '643994-1-1',
-  imageHeaders: {},
+  imageHeaders: {'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,

@@ -1,46 +1,64 @@
 (function () {
 'use strict';
 
-// 18J.TV：MacCMS 风格视频站。
-// 首页 /、分类 /show/<id>/by/time/、分页 /show/<id>/by/time/page/<n>/；搜索 /s/?wd=<词>；详情 /v/<id>/、播放 /v/<id>-<sid>-<nid>/。
-const BASE = 'https://18j.tv';
-const MIRRORS = ['https://18j.tv', 'https://www.18j.tv'];
-let activeHost = BASE;
+// 18J 当前线路：18j.lat 的 /zzz/ 入口，MacCMS 结构（/index.php/vod/...）。
+// 旧 18j.tv 的 /v/<id>/ 路由已下线，这里保留旧链接识别但统一请求新站。
+const SITE_ORIGIN = 'https://xn--b8-7t8d.18j.lat';
+const BASE_PATH = '/zzz';
+const BASE = SITE_ORIGIN + BASE_PATH;
+const MIRRORS = [SITE_ORIGIN, 'https://www.18j.lat'];
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FEEDS = [
-  {key: 'new', label: '最近更新', path: '/'},
-  {key: 'cn', label: '国产热播', path: '/show/1/by/time/'},
-  {key: 'jp', label: '日韩热播', path: '/show/2/by/time/'},
-  {key: 'us', label: '欧美热播', path: '/show/3/by/time/'},
-  {key: 'ethics', label: '伦理热播', path: '/show/4/by/time/'},
-  {key: 'anime', label: '动漫热播', path: '/show/16/by/time/'},
-  {key: 'other', label: '另类热播', path: '/show/39/by/time/'},
+  {key: 'new', label: '最近更新', path: BASE_PATH + '/index.php/vod/type/id/190.html'},
+  {key: 'cn', label: '国产主播', path: BASE_PATH + '/index.php/vod/type/id/152.html'},
+  {key: 'jp', label: '日韩无码', path: BASE_PATH + '/index.php/vod/type/id/151.html'},
+  {key: 'us', label: '欧美劲爆', path: BASE_PATH + '/index.php/vod/type/id/154.html'},
+  {key: 'ethics', label: '伦理影片', path: BASE_PATH + '/index.php/vod/type/id/157.html'},
+  {key: 'anime', label: '成人动漫', path: BASE_PATH + '/index.php/vod/type/id/155.html'},
+  {key: 'other', label: '吃瓜黑料', path: BASE_PATH + '/index.php/vod/type/id/172.html'},
 ];
+let activeOrigin = SITE_ORIGIN;
 
 function textOf(node) {
   return node ? String(Park.html.text(node) || '').replace(/\s+/g, ' ').trim() : '';
 }
-function abs(value) {
-  let s = String(value || '').trim().replace(/&amp;/g, '&');
-  if (!s) return '';
-  if (s.startsWith('//')) s = 'https:' + s;
-  if (/^http:\/\//i.test(s)) s = s.replace(/^http:/i, 'https:');
-  if (/^https:\/\//i.test(s)) {
-    try { return new URL(s).toString(); } catch (_) { return s; }
+function isSiteHost(hostname) {
+  return /(^|\.)18j\.(lat|tv)$/i.test(String(hostname || ''));
+}
+function switchSiteOrigin(url) {
+  try {
+    const parsed = new URL(url);
+    if (isSiteHost(parsed.hostname)) {
+      const origin = new URL(activeOrigin);
+      parsed.protocol = 'https:';
+      parsed.hostname = origin.hostname;
+      parsed.port = '';
+    }
+    return parsed.href;
+  } catch (_) { return ''; }
+}
+function absolute(value) {
+  let text = String(value || '').trim().replace(/&amp;/g, '&').replace(/^`+|`+$/g, '');
+  if (!text || /^(?:data:|javascript:|blob:|about:)/i.test(text)) return '';
+  if (text.startsWith('//')) text = 'https:' + text;
+  if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
+  if (/^https:\/\//i.test(text)) return switchSiteOrigin(text);
+  if (text.startsWith('/')) {
+    if (text.startsWith(BASE_PATH + '/') || text === BASE_PATH) return activeOrigin + text;
+    return activeOrigin + BASE_PATH + text;
   }
-  let url = (activeHost || BASE) + (s.charAt(0) === '/' ? s : '/' + s);
-  try { url = new URL(url).toString(); } catch (_) {}
-  return url;
+  return activeOrigin + BASE_PATH + '/' + text;
 }
 function imageUrl(value) {
-  const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
-  if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
-  if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(raw)) return '';
-  let url;
-  try { url = new URL(raw, (activeHost || BASE) + '/'); } catch (_) { return ''; }
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
-  if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
-  return url.href;
+  const href = absolute(value);
+  if (!href) return '';
+  try {
+    const url = new URL(href);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+    if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+    if (/(?:^|\/)(?:blank|spacer|placeholder|loading|load)\.(?:gif|png|svg)(?:$|[?#])/i.test(url.pathname)) return '';
+    return url.href;
+  } catch (_) { return ''; }
 }
 function imageOf(node) {
   if (!node) return '';
@@ -55,33 +73,31 @@ function imageOf(node) {
   }
   return '';
 }
-function pageOf(value) {
-  return Math.max(1, Math.floor(Number(value) || 1));
-}
 function idOf(href) {
-  let m = /\/v\/(\d+)(?:-\d+-\d+)?\/?/.exec(String(href || ''));
+  let m = /\/vod\/detail\/id\/(\d+)\.html/i.exec(String(href || ''));
   if (m) return m[1];
-  m = /\/voddetail\/(\d+)\/?/.exec(String(href || ''));
+  m = /\/v\/(\d+)(?:-\d+-\d+)?\/?/.exec(String(href || ''));
   return m ? m[1] : '';
 }
 function episodeOf(href) {
-  const m = /\/v\/(\d+-\d+-\d+)\/?/.exec(String(href || ''));
-  return m ? m[1] : '';
+  const m = /\/vod\/play\/id\/(\d+)\/sid\/(\d+)\/nid\/(\d+)\.html/i.exec(String(href || ''));
+  return m ? (m[1] + '-' + m[2] + '-' + m[3]) : '';
 }
 function cardOf(box, link) {
-  const id = idOf(link && link.getAttribute('href'));
+  if (!link) return null;
+  const id = idOf(link.getAttribute('href'));
   if (!id) return null;
-  const title = String((link && link.getAttribute('title')) || textOf(box.querySelector('.title, .dr-card__name, .vodlist_title a, .name, h3, h2')) || textOf(link)).trim();
+  const img = box.querySelector('figure img, img');
+  const title = String(link.getAttribute('title') || textOf(box.querySelector('cite, h3, h2, .title')) || (img && img.getAttribute('alt')) || '').trim();
   if (!title) return null;
-  const cover = imageOf(box);
   return {
     id,
     title,
-    subtitle: textOf(box.querySelector('.pic-tag-b, .vodlist_img span, .dr-card__rm, .pic-text, .duration')),
-    cover,
+    subtitle: textOf(box.querySelector('.pic-tag-b, .duration, .video-tag')),
+    cover: imageOf(box),
     coverAspect: 1.33,
     mediaKind: 'video',
-    url: (activeHost || BASE) + '/v/' + id + '/',
+    url: activeOrigin + BASE_PATH + '/index.php/vod/detail/id/' + id + '.html',
   };
 }
 function cardsOf(doc) {
@@ -94,28 +110,21 @@ function cardsOf(doc) {
     seen.add(item.id);
     out.push(item);
   };
-  doc.querySelectorAll('div.box, li.dr-card, .vodlist_item, .public-list-box, .module-item, .stui-vodlist__box').forEach(box => {
-    add(box, box.querySelector('a[href*="/v/"], a[href*="/voddetail/"]'));
+  doc.querySelectorAll('.video-grid .video-card, article.video-card').forEach(box => {
+    add(box, box.querySelector('a[href*="/vod/detail/id/"]'));
   });
   if (!out.length) {
-    doc.querySelectorAll('a[href*="/v/"], a[href*="/voddetail/"]').forEach(link => {
-      add(link.closest('div,li,article') || link.parentElement, link);
+    doc.querySelectorAll('a[href*="/vod/detail/id/"]').forEach(link => {
+      const box = link.closest('article, li, .video-card, .public-list-box, .module-item, div');
+      if (box && box.querySelector('img')) add(box, link);
     });
   }
   return out;
 }
-function nextPath(doc) {
-  const a = doc.querySelector('a[aria-label="下一页"], a.next, .pagination a:last-child, .stui-page a:last-child');
-  const href = a ? String(a.getAttribute('href') || '') : '';
-  return href.startsWith('/') ? href : '';
-}
-function hasNext(doc, items) {
-  return Boolean(nextPath(doc)) && items.length > 0;
-}
+function pageOf(value) { return Math.max(1, Math.floor(Number(value) || 1)); }
 function pagePath(feed, page) {
   if (page <= 1) return feed.path;
-  if (feed.key === 'new') return '/page/' + page + '/';
-  return feed.path.replace(/\/$/, '') + '/page/' + page + '/';
+  return feed.path + (feed.path.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
 }
 function parseJsonConfig(text) {
   const raw = String(text || '').trim();
@@ -132,11 +141,9 @@ function objectAfter(text, key) {
   const source = String(text || '');
   const start = new RegExp('(?:var\\s+)?' + key + '\\s*=\\s*\\{').exec(source);
   if (!start) return '';
-  let index = source.indexOf('{', start.index);
+  const index = source.indexOf('{', start.index);
   if (index < 0) return '';
-  let depth = 0;
-  let quote = '';
-  let escaped = false;
+  let depth = 0, quote = '', escaped = false;
   for (let i = index; i < source.length; i++) {
     const ch = source.charAt(i);
     if (quote) {
@@ -168,7 +175,6 @@ function decodeMediaUrl(value, encrypt) {
   if (url.startsWith('//')) url = 'https:' + url;
   if (/^http:\/\//i.test(url)) url = url.replace(/^http:/i, 'https:');
   if (!/^https:\/\//i.test(url)) return '';
-  // 播放页、详情页、错误页不是媒体直链，不能交给 HLS 播放器。
   if (/\.html?(?:$|[?#])|\/(?:play|vodplay|v)\//i.test(url)) return '';
   return url;
 }
@@ -179,17 +185,11 @@ function mediaOf(html) {
     if (!raw) continue;
     try {
       const data = JSON.parse(raw.replace(/\\\//g, '/'));
-      const value = data && (data.url || data.video || data.src);
-      const url = decodeMediaUrl(value, data && data.encrypt);
+      const url = decodeMediaUrl(data && (data.url || data.video || data.src), data && data.encrypt);
       if (url) return url;
     } catch (_) {}
   }
-  let m = /(?:const|let|var)\s+source\s*=\s*["']([^"']+)["']/.exec(text);
-  if (m) {
-    const url = decodeMediaUrl(m[1]);
-    if (url) return url;
-  }
-  m = /https?:\\?\/\\?\/[^\s"'<>\\]+?(?:\.m3u8|m3u8\.php|\.mp4)[^\s"'<>\\]*/i.exec(text);
+  let m = /https?:\\?\/\\?\/[^\s"'<>\\]+?(?:\.m3u8|m3u8\.php|\.mp4)[^\s"'<>\\]*/i.exec(text);
   return m ? decodeMediaUrl(m[0]) : '';
 }
 function formatOf(url) {
@@ -198,100 +198,98 @@ function formatOf(url) {
   if (/\.mp4(?:$|[?#])/i.test(value)) return 'mp4';
   return undefined;
 }
-
-function confirmError(error, home) {
-  if (error && error.code === 'CONFIRM_REQUIRED') {
-    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || ''});
-  }
-  return null;
-}
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
-  return String(error.code || '') === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500);
+  return String(error.code || '') === 'HTTP' && ([403, 410, 429, 466].includes(Number(error.status)) || Number(error.status) >= 500);
 }
-function isDetailPath(path) {
-  return /(?:\/v\/|\/video\/|\/voddetail|\/vodplay|\/play\/|\/detail\/|\/artdetail-|\/archives\/(?!category)[^/?#]+|\/videos\/[^/?#]+)/.test(String(path || ''));
+function confirmError(error, home) {
+  if (error && error.code === 'CONFIRM_REQUIRED') {
+    return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: home || BASE + '/'});
+  }
+  return null;
 }
 function httpStatusError(error, home, path) {
   if (!error || String(error.code || '') !== 'HTTP') return null;
   const status = Number(error.status);
   if (status === 410) {
-    if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
+    if (/vod\/detail|\/v\//.test(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
     return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
   }
-  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
+  if (status === 403 || status === 466) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || BASE + '/'});
   return null;
-}
-function mirrorOrder(app) {
-  const preferred = app && app.config ? String(app.config.mirror || app.config.domain || '') : '';
-  if (preferred && preferred !== 'auto') return MIRRORS.includes(preferred) ? [preferred] : [MIRRORS[0]];
-  const saved = app && app.store && typeof app.store.get === 'function' ? String(app.store.get('18j:mirror', '') || '') : '';
-  const list = [];
-  for (const host of [saved, MIRRORS[0]].concat(MIRRORS)) {
-    if (MIRRORS.includes(host) && list.indexOf(host) < 0) list.push(host);
-  }
-  return list.length ? list : MIRRORS.slice();
 }
 async function getHtml(app, path) {
   let lastError = null;
-  for (const host of mirrorOrder(app)) {
+  for (const origin of MIRRORS) {
     try {
-      const html = await app.http.text(host + path, {
+      const html = await app.http.text(origin + path, {
         timeout: 20000,
-        headers: {'User-Agent': UA, Referer: host + '/', Accept: 'text/html,application/xhtml+xml'},
+        headers: {'User-Agent': UA, Referer: origin + BASE_PATH + '/', Accept: 'text/html,application/xhtml+xml'},
       });
       if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
       if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
-        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+        throw Park.error('CLOUDFLARE', '站点要求人机验证', {url: origin + BASE_PATH + '/'});
       }
       if (/upstream connect error|请求被禁止访问|Access denied/i.test(html.slice(0, 2000))) throw Park.error('NETWORK', '站点暂时无法访问');
-      activeHost = host;
-      if (app.store && typeof app.store.set === 'function') app.store.set('18j:mirror', host);
+      // 发布页只放一个跳转按钮时，跟随到真实线路，不要把跳转页当空列表。
+      if (!/video-card|video-grid|detail-card/i.test(html)) {
+        const jump = /https:\/\/xn--b8-7t8d\.18j\.lat\/zzz\//i.exec(html);
+        if (jump) {
+          const target = 'https://xn--b8-7t8d.18j.lat';
+          html = await app.http.text(target + path, {
+            timeout: 20000,
+            headers: {'User-Agent': UA, Referer: target + BASE_PATH + '/', Accept: 'text/html,application/xhtml+xml'},
+          });
+          if (!html || html.length < 80) throw Park.error('PARSE', '站点返回内容为空');
+          activeOrigin = target;
+          return html;
+        }
+      }
+      activeOrigin = origin;
+      if (app.store && typeof app.store.set === 'function') app.store.set('18j:mirror', origin);
       return html;
     } catch (error) {
-      const confirmed = confirmError(error, BASE);
+      const confirmed = confirmError(error, BASE + '/');
       if (confirmed) throw confirmed;
       lastError = error;
       if (!canSwitch(error)) throw error;
     }
   }
-  const statusMapped = httpStatusError(lastError, BASE, path);
-  if (statusMapped) throw statusMapped;
+  const mapped = httpStatusError(lastError, BASE + '/', path);
+  if (mapped) throw mapped;
   if (lastError && lastError.code) throw lastError;
   throw Park.error('NETWORK', '网络连接失败，请稍后重试');
 }
 async function listOf(app, path) {
   const doc = Park.html.parse(await getHtml(app, path));
   const items = cardsOf(doc);
-  const cursor = nextPath(doc);
-  return {items, hasNext: Boolean(cursor) && items.length > 0, ...(cursor ? {cursor} : {})};
+  return {items, hasNext: items.length >= 20};
 }
 
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.6',
+  version: '0.2.8',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
   category: 'adult',
   color: '#E53935',
   language: 'zh',
-  homepage: BASE,
-  description: '18J.TV：国产、日韩、欧美、伦理、成人AI、动漫与另类分类，支持搜索、选集和原生 HLS 播放',
-  domains: ['18j.tv', 'www.18j.tv'],
-  linkPatterns: ['18j\\.tv/v/(\\d+)(?:-\\d+-\\d+)?/', '18j\\.tv/voddetail/(\\d+)/'],
+  homepage: BASE + '/',
+  description: '18J.TV：国产、日韩、欧美、伦理、成人动漫与吃瓜分类，支持搜索、选集和原生 HLS 播放',
+  domains: ['18j.lat', '18j.tv', 'xbp261111.top', 'xbv2608.com'],
+  linkPatterns: ['18j\\.lat/zzz/index\\.php/vod/detail/id/(\\d+)\\.html', '18j\\.tv/v/(\\d+)(?:-\\d+-\\d+)?/'],
   idPattern: '^(\\d+)$',
-  idExample: '38205',
-  imageHeaders: {Referer: BASE + '/'},
+  idExample: '255513',
+  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, Referer: BASE + '/', 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  // 直链 HLS 统一交给原生播放器，避免浏览器 HLS 对 HEVC/fMP4 编码不支持。
-  media: {mode: 'native', scope: 'session', origin: BASE, referrerDomains: ['18j.tv', 'www.18j.tv']},
+  media: {mode: 'native', scope: 'session', origin: SITE_ORIGIN, referrerDomains: ['18j.lat', '18j.tv', 'xbp261111.top', 'xbv2608.com']},
   defaultFeed: 'new',
   settings: [{
     key: 'mirror',
@@ -305,60 +303,52 @@ Park.register({
 
   async feed(key, request = {}) {
     const feed = FEEDS.find(row => row.key === key) || FEEDS[0];
+    const page = pageOf(request.page);
     if (request.cursor && String(request.cursor).startsWith('/')) return listOf(this, String(request.cursor));
-    return listOf(this, pagePath(feed, pageOf(request.page)));
+    return listOf(this, pagePath(feed, page));
   },
 
   async search(request = {}) {
     const keyword = String(request.keyword || '').trim();
     if (!keyword) return {items: [], page: 1, hasNext: false};
-    if (request.cursor && String(request.cursor).startsWith('/')) return listOf(this, String(request.cursor));
-    const enc = encodeURIComponent(keyword);
     const page = pageOf(request.page);
-    const movie = await listOf(this, '/s/?wd=' + enc + (page > 1 ? '&page=' + page : ''));
-    return {items: movie.items, page, hasNext: Boolean(movie.cursor) && movie.items.length > 0, ...(movie.cursor ? {cursor: movie.cursor} : {})};
+    const path = BASE_PATH + '/index.php/vod/search.html?wd=' + encodeURIComponent(keyword) + (page > 1 ? '&page=' + page : '');
+    return listOf(this, path);
   },
 
   async detail(id) {
     const value = String(id || '').trim();
     if (!/^\d+$/.test(value)) throw Park.error('NOT_FOUND', '视频不存在或已下架');
-    let html;
-    try {
-      html = await getHtml(this, '/v/' + value + '/');
-    } catch (error) {
-      if (String(error.code || '') === 'NOT_FOUND') throw Park.error('NOT_FOUND', '视频不存在或已下架');
-      throw error;
-    }
+    const path = BASE_PATH + '/index.php/vod/detail/id/' + value + '.html';
+    const html = await getHtml(this, path);
     const doc = Park.html.parse(html);
-    const h1 = doc.querySelector('h1.play-title, h1');
+    const h1 = doc.querySelector('.detail-copy h1, .detail-section h1, .section-title h3, h1');
     const ogTitle = doc.querySelector('meta[property="og:title"]');
     let title = textOf(h1) || (ogTitle ? String(ogTitle.getAttribute('content') || '').trim() : '');
-    title = title.replace(/\s*[-|]\s*18J\.TV\s*$/i, '').trim() || value;
+    title = title.replace(/\s*[-|]\s*(?:在线秒播放|18J\.TV)\s*$/i, '').trim() || value;
     const ogImage = doc.querySelector('meta[property="og:image"]');
-    const ogDesc = doc.querySelector('meta[property="og:description"], meta[name="description"]');
+    const coverImg = doc.querySelector('.detail-poster img, .detail-card img');
+    const desc = doc.querySelector('.detail-desc, meta[property="og:description"], meta[name="description"]');
     const chapters = [];
-    doc.querySelectorAll('a.ep[href*="/v/"], .eps-group a[href*="/v/"]').forEach(a => {
-      const ep = episodeOf(a.getAttribute('href'));
-      if (!ep || chapters.some(row => row.id === ep)) return;
-      chapters.push({id: ep, title: textOf(a) || ('第' + (chapters.length + 1) + '集')});
+    doc.querySelectorAll('.play-line').forEach(line => {
+      const lineName = textOf(line.querySelector('h3')) || '播放';
+      line.querySelectorAll('a[href*="/vod/play/"]').forEach(a => {
+        const ep = episodeOf(a.getAttribute('href'));
+        if (!ep || chapters.some(row => row.id === ep)) return;
+        chapters.push({id: ep, title: textOf(a) || lineName});
+      });
     });
     if (!chapters.length) chapters.push({id: value + '-1-1', title: '播放'});
-    const tags = [];
-    doc.querySelectorAll('a[href^="/s/wd/"]').forEach(a => {
-      const t = textOf(a);
-      if (t && t.length <= 20 && !tags.includes(t)) tags.push(t);
-    });
     return {
       id: value,
       title,
       subtitle: chapters.length > 1 ? chapters.length + ' 集' : '18J.TV',
-      cover: ogImage ? imageUrl(ogImage.getAttribute('content')) : '',
+      cover: coverImg ? imageOf(coverImg.parentElement || coverImg) : (ogImage ? imageUrl(ogImage.getAttribute('content')) : ''),
       coverAspect: 1.33,
       mediaKind: 'video',
       language: 'zh',
-      description: ogDesc ? String(ogDesc.getAttribute('content') || '').trim() : '',
-      url: (activeHost || BASE) + '/v/' + value + '/',
-      tags: tags.length ? [{namespace: 'tag', label: '标签', tags: tags.slice(0, 20).map(name => ({name, keyword: name}))}] : [],
+      description: desc ? String(desc.getAttribute('content') || textOf(desc)).trim() : '',
+      url: activeOrigin + path,
       chapters: chapters.length > 1 ? chapters : null,
       ...(chapters.length === 1 ? {singleChapterId: chapters[0].id} : {}),
     };
@@ -369,7 +359,9 @@ Park.register({
     if (!/^\d+$/.test(value)) throw Park.error('NOT_FOUND', '视频不存在或已下架');
     let ep = String(episodeId == null ? '' : episodeId);
     if (!/^\d+-\d+-\d+$/.test(ep)) ep = value + '-1-1';
-    const html = await getHtml(this, '/v/' + ep + '/');
+    const parts = ep.split('-');
+    const path = BASE_PATH + '/index.php/vod/play/id/' + parts[0] + '/sid/' + parts[1] + '/nid/' + parts[2] + '.html';
+    const html = await getHtml(this, path);
     const url = mediaOf(html);
     if (!url) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
     const format = formatOf(url);
@@ -378,7 +370,7 @@ Park.register({
       label: '原画',
       preferred: true,
       ...(format ? {format} : {}),
-      headers: {Referer: (activeHost || BASE) + '/', 'User-Agent': UA},
+      headers: {Referer: activeOrigin + BASE_PATH + '/', 'User-Agent': UA},
     }];
   },
 });

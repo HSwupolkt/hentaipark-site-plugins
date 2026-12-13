@@ -32,7 +32,7 @@ function requestError(error) {
   if (error.code === 'HTTP') {
     const status = Number(error.status);
     if (status === 403 || status === 429) {
-      return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: WEB + '/'});
+      return Park.error('CLOUDFLARE', '站点验证暂未完成', {url: WEB + '/'});
     }
     if (status === 404 || status === 410) return Park.error('NOT_FOUND', '作品不存在或已下架');
     if (status >= 500) return Park.error('NETWORK', '站点接口暂时不可用，请稍后重试');
@@ -44,6 +44,7 @@ async function requestJson(self, url, opts) {
   try {
     return await self.http.json(url, opts);
   } catch (error) {
+    if (error && error.code === 'PARSE') error = Park.error('CLOUDFLARE', '站点验证暂未完成', {url: WEB + '/'});
     throw requestError(error);
   }
 }
@@ -52,6 +53,7 @@ async function requestPost(self, url, opts) {
   try {
     return await self.http.post(url, opts);
   } catch (error) {
+    if (error && error.code === 'PARSE') error = Park.error('CLOUDFLARE', '站点验证暂未完成', {url: WEB + '/'});
     throw requestError(error);
   }
 }
@@ -380,7 +382,7 @@ const orderOption = {
 Park.register({
   key: 'asmrone',
   name: 'ASMR.ONE',
-  version: '0.0.9',
+  version: '0.0.11',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'voice',
@@ -392,7 +394,7 @@ Park.register({
   linkPatterns: ['asmr\\.one/work/((?:[Rr][Jj]|[Vv][Jj]|[Bb][Jj])\\d{2,8})'],
   idPattern: '^((?:[Rr][Jj]|[Vv][Jj]|[Bb][Jj])[\\s_-]*\\d{2,8})$',
   idExample: 'RJ01683351',
-  imageHeaders: {Referer: WEB + '/'},
+  imageHeaders: {Referer: WEB + '/', 'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,

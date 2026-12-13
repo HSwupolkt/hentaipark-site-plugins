@@ -7,12 +7,14 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
 const expectedDomains = {
   yeshe: '成人视频', asmrone: '音声', avbebe: 'JAV', yhdm: '里番', '1anime': '里番',
+  '18j': '成人视频', hjw01: '吃瓜',
 };
 const expectedNames = {
   yeshe: '夜社', asmrone: 'ASMR.ONE', avbebe: 'AVBEBE', yhdm: '樱花动漫',
+  '1anime': '第一动漫', '18j': '18J.TV',
 };
 
-assert.equal(index.sources.length, 12);
+assert.equal(index.sources.length, 11);
 for (const source of index.sources) {
   assert.equal(source.name, expectedNames[source.key], source.key + ' 名称');
   assert.equal(source.appDomain, expectedDomains[source.key], source.key + ' 软件域');
@@ -38,4 +40,4 @@ assert.match(read('avbebe'), /headers: \{Referer: activeHost \|\| BASE\}/);
 assert.match(read('asmrone'), /voiceLanguageStatus:/);
 assert.match(read('asmrone'), /voiceMediaForm:/);
 
-console.log('PASS 12 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');
+console.log('PASS 11 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');

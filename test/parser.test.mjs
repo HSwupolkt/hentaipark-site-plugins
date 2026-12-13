@@ -56,43 +56,24 @@ function readResearch(name) {
 const tests = [];
 function test(name, fn) { tests.push({name, fn}); }
 
-  const list = `<div class="list-col"><a href="/moehome-1-162877.html" title="测试作品"><img data-src="https://boom.xunge.cyou/hen/a.jpg"></a><span class="label-sub">COS</span></div><a href="/listinfo-1-1.html">下一页</a>`;
-  const detail = `<html><head><meta name="keywords" content="标签一,标签二"></head><body><h1 class="book-name">测试作品</h1><div id="intro-block">作品简介</div><a class="reading" href="/moeupup-1-162877.html">开始阅读</a><img data-src="https://boom.xunge.cyou/hen/cover.jpg"></body></html>`;
-  const chapter = `<img class="comic_img" data-src="https://comic.xunge.cyou/m1/1.jpg"><img class="comic_img" data-src="https://comic.xunge.cyou/m1/2.jpg">`;
-  const ctx = ctxWith([
-    {match: '/listinfo-1-0.html', body: list},
-    {match: '/moehome-1-162877.html', body: detail},
-    {match: '/moeupup-1-162877.html', body: chapter},
-  ]);
-  const page = await def.feed.call(ctx, 'cos', {page: 1});
-  assert.equal(page.items.length, 1);
-  assert.equal(page.items[0].id, 'moehome-1-162877');
-  assert.equal(page.items[0].cover, 'https://boom.xunge.cyou/hen/a.jpg');
-  const data = await def.detail.call(ctx, page.items[0].id);
-  assert.equal(data.title, '测试作品');
-  assert.equal((data.tags && data.tags[0] ? data.tags[0].tags : []).map(tag => tag.name).join(','), '标签一,标签二');
-  const chapterData = await def.chapter.call(ctx, page.items[0].id, '_');
-  assert.equal(chapterData.pages.length, 2);
-  assert.ok(chapterData.pages.every(row => row.url.startsWith('https://comic.xunge.cyou/')));
-});
-
-
 test('18J 列表/详情/播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  const detail = `<html><body><h1>测试剧集</h1><meta property="og:image" content="https://18j.tv/a.jpg"><div class="eps-group"><a class="ep" href="/v/38205-1-1/">第1集</a><a class="ep" href="/v/38205-1-2/">第2集</a></div></body></html>`;
-  const play = `<script>var player_aaaa={"url":"https://cdn.example.com/a.m3u8","encrypt":0}</script>`;
+  const list = '<main class="video-grid"><article class="video-card"><a href="/zzz/index.php/vod/detail/id/255513.html"><figure><img src="https://pp2.xbp261111.top/a.jpg" alt="测试剧集"></figure><cite>测试剧集</cite></a></article></main>';
+  const detail = '<html><body><div class="detail-card"><figure class="detail-poster"><img src="https://pp2.xbp261111.top/a.jpg" alt="测试剧集"></figure><div class="detail-copy"><h1>测试剧集</h1><p class="detail-desc">简介</p></div></div><div class="play-line"><h3>xingba</h3><div class="play-episodes"><a href="/zzz/index.php/vod/play/id/255513/sid/1/nid/1.html">HD</a><a href="/zzz/index.php/vod/play/id/255513/sid/1/nid/2.html">HD2</a></div></div></body></html>';
+  const play = '<script>var player_aaaa={"url":"https://cdn.example.com/a.m3u8","encrypt":0}</script>';
   const ctx = ctxWith([
-    {match: '/v/38205-1-1/', body: play},
-    {match: '/v/38205/', body: detail},
-    {match: '/', body: readResearch('18j_dom.html')},
+    {match: '/vod/play/id/255513/sid/1/nid/1.html', body: play},
+    {match: '/vod/detail/id/255513.html', body: detail},
+    {match: '/vod/type/id/190.html', body: list},
   ]);
   const page = await def.feed.call(ctx, 'new', {});
   assert.ok(page.items.length > 0);
-  assert.equal(page.items[0].id, '38205');
-  const data = await def.detail.call(ctx, '38205');
+  assert.equal(page.items[0].id, '255513');
+  assert.equal(page.items[0].cover, 'https://pp2.xbp261111.top/a.jpg');
+  const data = await def.detail.call(ctx, '255513');
   assert.equal(data.title, '测试剧集');
   assert.equal(data.chapters.length, 2);
-  const videos = await def.videos.call(ctx, '38205', data.chapters[0].id);
+  const videos = await def.videos.call(ctx, '255513', data.chapters[0].id);
   assert.equal(videos[0].url, 'https://cdn.example.com/a.m3u8');
   assert.equal(videos[0].format, 'hls');
 });

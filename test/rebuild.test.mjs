@@ -43,12 +43,9 @@ for (const key of keys) {
   assert.ok(def.feeds && def.feeds.length >= 1, key + ' feeds');
   assert.ok(def.defaultFeed, key + ' defaultFeed');
   assert.ok(def.feeds.some(feed => feed.key === def.defaultFeed), key + ' defaultFeed 必须存在');
-    assert.equal(def.media && def.media.mode, 'native', key + ' media native');
-    assert.equal(def.media.scope, 'session', key + ' media session');
-    assert.equal(def.media.domains, undefined, key + ' 不声明固定 CDN domains');
-  } else {
-    assert.equal(def.type, 'comic');
-  }
+  assert.equal(def.media && def.media.mode, 'native', key + ' media native');
+  assert.equal(def.media.scope, 'session', key + ' media session');
+  assert.equal(def.media.domains, undefined, key + ' 不声明固定 CDN domains');
   if (def.domains.length > 1 && key !== 'asmrone') {
     assert.ok(def.settings && def.settings.some(setting => setting.key === 'mirror'), key + ' 多域名必须有 mirror 设置');
   }
@@ -56,4 +53,4 @@ for (const key of keys) {
   if (def.type === 'video') assert.ok(def.videos || def.webVideo, key + ' 视频播放入口');
   assert.ok(pattern[key], key + ' 需要记录采用的实现模式');
 }
-console.log('PASS 12 个站点均为自包含单文件，并符合各自的实现模式矩阵');
+console.log('PASS 11 个站点均为自包含单文件，并符合各自的实现模式矩阵');

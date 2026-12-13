@@ -48,7 +48,7 @@ function mirrorContext(config = {}, fail = true) {
   return ctx;
 }
 
-for (const [key, defaultHost] of [['yeshe', 'https://yeshezy2.com'], ['1anime', 'https://1anime2026.pro']]) {
+for (const [key, defaultHost] of [['yeshe', 'https://yeshezy.cc'], ['1anime', 'https://1anime2026.pro']]) {
   const def = loadPlugin(path.join(root, 'sources', key + '.js'));
   assert.equal(def.settings?.[0]?.key, 'mirror', key + ' 设置 key');
   assert.equal(def.settings?.[0]?.label, '访问线路', key + ' 设置名称');

@@ -5,8 +5,8 @@
 // 导航 = 首页 / 视频 / 有声 / 写真 / 漫画 / 小说 / 夜生活 / 影视（含全部子分类），顺序与站内一致。
 // 作品类型由站点自身决定：vods3 视频、asms3 有声、albs3 图集、coms3 漫画、novs3 小说。
 const HOSTS = [
-  'https://yeshezy2.com',
   'https://yeshezy.cc',
+  'https://yeshezy2.com',
   'https://yeshezy.sbs',
   'https://yeshezy.xyz',
   'https://yeshezy.cfd',
@@ -90,7 +90,7 @@ function confirmError(error, home) {
 function canSwitchMirror(error) {
   if (!error) return false;
   if (MIRROR_RETRY_CODES.has(error.code)) return true;
-  if (error.code === 'HTTP' && ([403, 410, 429].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
+  if (error.code === 'HTTP' && ([403, 410, 429, 466].includes(Number(error.status)) || Number(error.status) >= 500)) return true;
   return MIRROR_RETRY_CODES.has(error.reason) || MIRROR_RETRY_CODES.has(error.failureReason);
 }
 
@@ -104,7 +104,7 @@ function httpStatusError(error, home, path) {
     if (isDetailPath(path)) return Park.error('NOT_FOUND', '内容已下架（HTTP 410）');
     return Park.error('NETWORK', '分类页已失效（HTTP 410），请切换线路或稍后重试');
   }
-  if (status === 403) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
+  if (status === 403 || status === 466) return Park.error('CLOUDFLARE', '站点拒绝访问（HTTP 403），请在应用内完成验证后重试', {url: home || ''});
   return null;
 }
 
@@ -134,7 +134,7 @@ async function fetchHtml(app, path) {
       });
       if (!html || html.length < 200) throw Park.error('PARSE', '站点返回内容为空');
       if (/Just a moment|cf-chl|Attention Required|验证您是人类|安全验证|人机验证|_cf_chl_opt/i.test(html.slice(0, 65536))) {
-        throw Park.error('CONFIRM_REQUIRED', '站点要求人机验证', {url: host + '/'});
+        throw Park.error('CLOUDFLARE', '站点要求人机验证', {url: host + '/'});
       }
       activeMirror = host;
       if (app.store && typeof app.store.set === 'function') app.store.set(MIRROR_STATE_KEY, host);
@@ -169,7 +169,18 @@ function absolute(host, value) {
   if (!text) return '';
   if (text.startsWith('//')) text = 'https:' + text;
   if (/^http:\/\//i.test(text)) text = text.replace(/^http:/i, 'https:');
-  if (/^https:\/\//i.test(text)) { try { return new URL(text).toString(); } catch (_) { return text; } }
+  if (/^https:\/\//i.test(text)) {
+    try {
+      const parsed = new URL(text);
+      const active = new URL(activeMirror || MIRROR_DEFAULT);
+      if (/(^|\.)yeshezy(?:\d*)?\.(?:com|cc|sbs|xyz|cfd)$/i.test(parsed.hostname) || /^yeshex\.com$/i.test(parsed.hostname)) {
+        parsed.protocol = 'https:';
+        parsed.hostname = active.hostname;
+        parsed.port = '';
+      }
+      return parsed.toString();
+    } catch (_) { return text; }
+  }
   let url;
   if (text.startsWith('/')) url = (host || activeMirror || MIRROR_DEFAULT) + text;
   else url = (host || activeMirror || MIRROR_DEFAULT) + '/' + text;
@@ -534,7 +545,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.11',
+  version: '0.2.13',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -548,13 +559,13 @@ Park.register({
   idPattern: '^(?:artdetail-)?\\d+$',
   idExample: '718173',
   searchHint: '搜索作品名、演员或标签（原站搜索只检索视频库）',
-  imageHeaders: {Referer: 'https://yeshex.com/'},
+  imageHeaders: {Referer: 'https://yeshezy.cc/', 'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,
     headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy2.com', referrerDomains: ['yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
+  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy.cc', referrerDomains: ['yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
   defaultFeed: 'home',
   settings: [{
     key: 'mirror',
