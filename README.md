@@ -17,39 +17,47 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 
 <table width="100%">
 <thead>
-<tr><th width="138">站点 / 所属域</th><th>独立脚本</th></tr>
+<tr><th width="138">站点</th><th width="138">所属域</th><th>脚本</th></tr>
 </thead>
 <tbody>
 <tr>
-<td width="138" nowrap><strong>夜社</strong><br>成人视频</td>
+<td width="138" nowrap><strong>夜社</strong></td>
+<td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/yeshe.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>ASMR.ONE</strong><br>音声</td>
+<td width="138" nowrap><strong>ASMR.ONE</strong></td>
+<td width="138" nowrap>音声</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/asmrone.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>AVBEBE</strong><br>JAV</td>
+<td width="138" nowrap><strong>AVBEBE</strong></td>
+<td width="138" nowrap>JAV</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/avbebe.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>樱花动漫</strong><br>里番</td>
+<td width="138" nowrap><strong>樱花动漫</strong></td>
+<td width="138" nowrap>里番</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/yhdm.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>第一动漫</strong><br>里番</td>
+<td width="138" nowrap><strong>第一动漫</strong></td>
+<td width="138" nowrap>里番</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/1anime.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>18J.TV</strong><br>成人视频</td>
+<td width="138" nowrap><strong>18J.TV</strong></td>
+<td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/18j.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>海角网</strong><br>吃瓜</td>
+<td width="138" nowrap><strong>海角网</strong></td>
+<td width="138" nowrap>吃瓜</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/hjw01.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>无限臀山</strong><br>成人视频</td>
+<td width="138" nowrap><strong>无限臀山</strong></td>
+<td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js</code></td>
 </tr>
 </tbody>
