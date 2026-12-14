@@ -362,6 +362,47 @@ test('18J.TV：分片清单去掉 #EXT-X-DISCONTINUITY 后内联给播放器', a
   assert.ok(list[0].hls.manifest.trimEnd().endsWith('#EXT-X-ENDLIST'));
 });
 
+test('清单抓取：先不带 Referer，被拒后再带 Referer 重试', async () => {
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  const media = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    '#EXT-X-TARGETDURATION:10',
+    '#EXT-X-MEDIA-SEQUENCE:0',
+    '#EXT-X-KEY:METHOD=NONE',
+    '#EXTINF:3,',
+    '/20261212/V8s75s0I/hls/a.ts',
+    '#EXT-X-ENDLIST',
+    '',
+  ].join('\n');
+  const play = '<script>var player_aaaa={"url":"https:\\/\\/2608.xbv2608.com\\/20261212\\/V8s75s0I\\/index.m3u8","encrypt":0}</script>';
+  const ctx = ctxWith([
+    {match: '/vod/play/id/255513/sid/1/nid/1.html', body: play},
+    {
+      match: 'V8s75s0I/hls/index.m3u8',
+      // 首次不带 Referer 视为被浏览器传输拒绝，只有带 Referer 才返回清单。
+      body: (url, options) => {
+        if (!options || !options.headers || !options.headers.Referer) {
+          throw Object.assign(new Error('不允许的请求头'), {code: 'CONFIG'});
+        }
+        return media;
+      },
+    },
+    {
+      match: 'V8s75s0I/index.m3u8',
+      body: (url, options) => {
+        if (!options || !options.headers || !options.headers.Referer) {
+          throw Object.assign(new Error('不允许的请求头'), {code: 'CONFIG'});
+        }
+        return '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nhls/index.m3u8\n';
+      },
+    },
+  ]);
+  const list = await def.videos.call(ctx, '255513', '255513-1-1');
+  assert.ok(list[0].hls, '带 Referer 重试后应拿到清单');
+  assert.ok(list[0].hls.manifest.includes('https://2608.xbv2608.com/20261212/V8s75s0I/hls/a.ts'));
+});
+
 test('18J.TV：清单抓取失败时按固定路径推导媒体清单', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
   const play = '<script>var player_aaaa={"url":"https:\\/\\/2608.xbv2608.com\\/20261212\\/V8s75s0I\\/index.m3u8","encrypt":0}</script>';
