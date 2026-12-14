@@ -30,6 +30,11 @@ for (const source of index.sources) {
 }
 
 const read = key => fs.readFileSync(path.join(root, 'sources', key + '.js'), 'utf8');
+const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+assert.doesNotMatch(readme, /&#8203;|\u200b/, 'README 不能含零宽字符，否则复制脚本地址会 404');
+for (const source of index.sources) {
+  assert.ok(readme.includes(source.url), source.key + ' 的单站直链必须完整出现在 README');
+}
 assert.match(read('hjw01'), /type: 'article'/);
 assert.match(read('hjw01'), /category: 'feed'/);
 assert.match(read('hjw01'), /const FEEDS = \[[\s\S]*?'海角首页'[\s\S]*?'海角热门'[\s\S]*?'今日更新'[\s\S]*?'海角原创'[\s\S]*?'海角乱伦'[\s\S]*?'热门吃瓜'[\s\S]*?'网黄精品'[\s\S]*?'AI短剧'[\s\S]*?'绿帽淫妻'/);
