@@ -372,6 +372,13 @@ test('夜社：真实首页 100+ 条目均能解析出封面和活动线路链�
   const page = await def.feed.call(ctx, 'home', {page: 1});
   assert.ok(page.items.length >= 100);
   assert.ok(page.items.every(item => item.cover.startsWith('https://')));
+  const proxied = page.items.filter(item => item.cover.startsWith('https://wsrv.nl/?url='));
+  assert.ok(proxied.length > 0, '夜社失效图床封面应走代理');
+  assert.ok(proxied.every(item => {
+    const source = decodeURIComponent(item.cover.slice('https://wsrv.nl/?url='.length));
+    return /(?:^|\.)(?:ejhx7q0rrrnhamudki\.com|yzzyimg\.online)$/i.test(new URL(source).hostname);
+  }), '代理只改写到已失效的夜社图床');
+  assert.ok(page.items.some(item => /^https:\/\/p\.lzp261211\.com\//.test(item.cover)), '可用图床仍保持直链');
   assert.ok(page.items.every(item => /^https:\/\/[^/]+\/(?:vod|art)detail/.test(item.url)));
 });
 

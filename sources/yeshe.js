@@ -14,6 +14,10 @@ const HOSTS = [
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
 const TTL = 10 * 60 * 1000;
 const LIMIT = 48;
+// 夜社新图床 vods3.* / pic3.* 的源站会间歇性返回 503；仅对这些图片域走图片代理，
+// 详情页封面和视频直链仍保持原站地址，避免把播放地址也代理掉。
+const IMAGE_PROXY = 'https://wsrv.nl/?url=';
+const IMAGE_PROXY_HOSTS = /(?:^|\.)(?:ejhx7q0rrrnhamudki\.com|yzzyimg\.online)$/i;
 
 // 完全照站内导航：path=home 取首页，vod=/vodtype，art=/arttype；kind 只用于兜底判定。
 const FEEDS = [
@@ -201,6 +205,9 @@ function imageUrl(host, value) {
   try { url = new URL(raw, String(host || activeMirror || MIRROR_DEFAULT) + '/'); } catch (_) { return ''; }
   if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
   if (/^(?:localhost|127\.|0\.0\.0\.0|\[::1\])$/i.test(url.hostname)) return '';
+  if (IMAGE_PROXY_HOSTS.test(url.hostname)) {
+    return IMAGE_PROXY + encodeURIComponent(url.href);
+  }
   return url.href;
 }
 
@@ -545,7 +552,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.13',
+  version: '0.2.14',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
