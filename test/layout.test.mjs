@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-// 与 单文件插件实现 相同的仓库布局：
-// 一个站点一个 sources/<key>.js，没有 sites/<key>/plugin.js 目录副本。
+// 仓库布局：一个站点一个 sources/<key>.js，没有 sites/<key>/plugin.js 目录副本。
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
 const files = fs.readdirSync(path.join(root, 'sources'), {withFileTypes: true})

@@ -2,7 +2,7 @@
 'use strict';
 
 /*
- * AVBEBE（WordPress / JNews）——按  的单文件结构重写，线路采用  的 mirror 语义。
+ * AVBEBE（WordPress / JNews）——单文件自包含实现，线路使用 mirror 语义。
  *
  * 列表：/archives/category/<slug>/page/<n>/
  * 详情：/archives/<id>

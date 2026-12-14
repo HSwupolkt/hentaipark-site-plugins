@@ -1,8 +1,6 @@
 # 站点插件编写规范
 
-本仓库按 单文件插件实现 与
-站点源实现 的公开做法组织：
-**一个站点一个自包含脚本，索引直接指向脚本，站点规则与发布校验分离。**
+本仓库采用**一个站点一个自包含脚本、索引直接指向脚本、站点规则与发布校验分离**的组织方式。
 
 ## 目录与索引
 
@@ -69,7 +67,7 @@ test/                  离线回归、布局与发布校验
 
 ## 多域名线路
 
-与  的 `mumu` 相同的语义：
+多域名站点统一使用下面的线路语义：
 
 ```js
 const domains = ['a.example', 'b.example'];
@@ -126,7 +124,7 @@ PARK_APP=/path/to/HentaiPark npm run audit
 
 ## 重构基线（2026-12-13）
 
-当前 8 个站点已按  的“单文件自包含 + 稳定主域 + 会话媒体”与  的“mirror 设置 + 上次成功线路”统一。新增站点直接照这一节做，不再沿用旧站点的临时规则。
+当前 8 个站点已统一为“单文件自包含 + 稳定主域 + 会话媒体”和“mirror 设置 + 上次成功线路”。新增站点直接照这一节做，不再沿用旧站点的临时规则。
 
 ### 1. 线路：统一使用 `settings.key = 'mirror'`
 
@@ -191,17 +189,17 @@ MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S
 
 ## 站点重建矩阵（2026-12-13）
 
-“完全按两个仓库重建”不等于所有站点都套同一份 DOM 模板；按站点类型选择实现，但每个文件都保持  的单文件自包含、 的媒体权限和  的线路/设置语义。
+统一模式不等于所有站点都套同一份 DOM 模板；按站点类型选择实现，但每个文件都保持单文件自包含、媒体权限和线路/设置语义。
 
 | 站点 | 采用方式 | 站点类型 | 线路/媒体 |
 | --- | --- | --- | --- |
-| 夜社 | MacCMS +  `mirror-core` | 视频/图文/小说混合 | 5 域名，`auto`/固定线路 |
-| ASMR.ONE |  API adapter | 音声 | API 域名设置，原生会话 |
-| AVBEBE |  WordPress +  mirror | 视频 | 2 域名，`auto`/固定线路 |
-| 樱花动漫 |  Next.js API adapter | 视频 | 单主域，原生会话 |
-| 第一动漫 | MacCMS +  `mirror-core` | 视频/图文 | 3 域名，`auto`/固定线路 |
-| 18J.TV |  MacCMS +  mirror | 视频 | 2 域名，`auto`/固定线路 |
-| 海角网 |  WordPress + `imageDecrypt` | 图文/视频 | 7 域名，AES 封面 |
-| 无限臀山 |  MacCMS + session media | 视频 | 单主域，第三方 CDN 会话授权 |
+| 夜社 | MacCMS + `mirror-core` | 视频/图文/小说混合 | 5 域名，`auto`/固定线路 |
+| ASMR.ONE | API adapter | 音声 | API 域名设置，原生会话 |
+| AVBEBE | WordPress + mirror | 视频 | 2 域名，`auto`/固定线路 |
+| 樱花动漫 | Next.js API adapter | 视频 | 单主域，原生会话 |
+| 第一动漫 | MacCMS + `mirror-core` | 视频/图文 | 3 域名，`auto`/固定线路 |
+| 18J.TV | MacCMS + mirror | 视频 | 2 域名，`auto`/固定线路 |
+| 海角网 | WordPress + `imageDecrypt` | 图文/视频 | 7 域名，AES 封面 |
+| 无限臀山 | MacCMS + session media | 视频 | 单主域，第三方 CDN 会话授权 |
 
 `test/rebuild.test.mjs` 会逐项检查：IIFE 自包含、`Park.register`、无外部模块、`feeds`/`defaultFeed`、`media native + session`、多域名 `mirror`、类型对应播放入口；新增站点也必须先过这张矩阵。

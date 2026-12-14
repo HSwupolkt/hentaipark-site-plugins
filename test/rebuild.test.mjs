@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01', 'wxts'];
 const pattern = {
-  yeshe: 'MacCMS +  mirror-core',
-  asmrone: ' API adapter',
-  avbebe: ' WordPress +  mirror',
-  yhdm: ' Next.js API adapter',
-  '1anime': 'MacCMS +  mirror-core',
-  '18j': ' MacCMS +  mirror',
-  hjw01: ' WordPress + imageDecrypt',
-  wxts: ' MacCMS + session media',
+  yeshe: 'MacCMS + mirror-core',
+  asmrone: 'API adapter',
+  avbebe: 'WordPress + mirror',
+  yhdm: 'Next.js API adapter',
+  '1anime': 'MacCMS + mirror-core',
+  '18j': 'MacCMS + mirror',
+  hjw01: 'WordPress + imageDecrypt',
+  wxts: 'MacCMS + session media',
 };
 
 function load(key) {

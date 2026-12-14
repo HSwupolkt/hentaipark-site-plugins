@@ -1,5 +1,5 @@
 // 从 sources/<key>.js 生成发布索引；--check 只校验不写入。
-// 约定与 单文件插件实现 一致：一个站点一个自包含脚本，索引直接指向脚本。
+// 约定：一个站点一个自包含脚本，索引直接指向脚本。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
