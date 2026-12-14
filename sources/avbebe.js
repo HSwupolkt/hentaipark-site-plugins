@@ -370,7 +370,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.10',
+  version: '0.1.11',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -383,7 +383,9 @@ Park.register({
   linkPatterns: ['(?:avbebe\\.org|avbebe\\.com)/archives/(\\d[0-9a-z-]{0,63})'],
   idPattern: '^(\\d[0-9a-z-]{0,63})$',
   idExample: '123456',
-  imageHeaders: {Referer: BASE + '/', 'User-Agent': UA},
+  // 封面实际在 avbebe.com 的 uploads 路径，重写到 .org 后部分图片会因 .org Referer
+  // 触发 403/超时；图片只带 UA，列表与详情均实测 200。
+  imageHeaders: {'User-Agent': UA},
   network: {
     mode: 'auto',
     vpnHint: true,

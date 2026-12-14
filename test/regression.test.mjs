@@ -84,7 +84,7 @@ test('AVBEBE：三处来源与自签名 CDN 过滤', async () => {
   const def = loadPlugin(path.join(root, 'sources/avbebe.js'));
   assert.equal(def.homepage, 'https://avbebe.org');
   assert.equal(same(def.domains), same(['avbebe.org', 'avbebe.com']));
-  assert.equal(def.version, '0.1.10');
+  assert.equal(def.version, '0.1.11');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const detail = `<html><body><h1 class="jeg_post_title">测试</h1><div data-item='{"title":"正片","sources":[{"src":"https://t33.cdn2020.com/bad.m3u8"},{"src":"https://52cute.com/acg/watch/42452/video.m3u8"}]}'></div></body></html>`;
@@ -219,8 +219,8 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   assert.equal(wxts.imageHeaders.Referer, undefined);
   const avbebe = readDef('avbebe');
   assert.equal(avbebe.imageNetwork, undefined);
-  assert.match(avbebe.imageHeaders.Referer, /^https:\/\//);
-  for (const key of ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01']) {
+  assert.deepEqual(Object.keys(avbebe.imageHeaders), ['User-Agent'], 'AVBEBE 图床不能带 .org Referer');
+  for (const key of ['yeshe', 'asmrone', 'yhdm', '1anime', '18j', 'hjw01']) {
     const def = readDef(key);
     assert.equal(def.imageNetwork, undefined, key + ' 不应保留浏览器封面回退');
     assert.deepEqual(Object.keys(def.imageHeaders).sort(), ['Referer', 'User-Agent'].sort(), key + ' 图片请求头只保留 Referer/UA');

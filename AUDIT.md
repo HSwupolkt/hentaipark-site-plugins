@@ -6,6 +6,7 @@
 
 - 列表、封面、详情链路正常：`yeshe`、`avbebe`、`1anime`、`18j`、`hjw01`、`wxts`。
 - `wxts` 的旧封面域 `gikygdfzfnasktu.com` 会返回 503，已在插件内按同路径回退到可用图床。
+- `avbebe` 列表与详情封面实际在 `avbebe.com/wp-content/uploads/...`，重写到 `.org` 后带 `.org Referer` 会有 4/36 张返回 403；已移除图片 Referer、只保留 UA，实测 36/36 返回 200。
 - 夜社封面域 `vods3.ejhx7q0rrrnhamudki.com`、`pic3.yzzyimg.online` 曾出现 503（`upstream connect error`），并可能间歇复现，插件已将这两个域的封面经 `wsrv.nl` 图片代理输出；`p.lzp261211.com` 等可用图床仍保持直链。
 - `hjw01` 首页使用 `accept.ilcocphg.cc`，列表 19 条、热门/分类 14–30 条，封面均能解析；封面由 `imageDecrypt` 解密。
 - 云主机出口受限或上游不可用：`yhdm`（503）、`asmrone`（503）。这些站点插件仍保留真实解析与线路切换；404/410/403/429/466 不再把原始状态码直接抛给界面，403/466 走站点验证页。

@@ -34,6 +34,7 @@ const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 assert.doesNotMatch(readme, /&#8203;|\u200b/, 'README 不能含零宽字符，否则复制脚本地址会 404');
 for (const source of index.sources) {
   assert.ok(readme.includes(source.url), source.key + ' 的单站直链必须完整出现在 README');
+  assert.ok(readme.includes('<td><code>' + source.url + '</code></td>'), source.key + ' 的脚本列必须放完整直链');
 }
 assert.match(read('hjw01'), /type: 'article'/);
 assert.match(read('hjw01'), /category: 'feed'/);
