@@ -51,6 +51,10 @@ function ctxWith(routes, config = {mirror: 'auto'}) {
     http: {
       text: pick,
       async json(url, options) { return JSON.parse(await pick(url, options)); },
+      async request(options = {}) {
+        const body = await pick(options.url, options);
+        return {status: 200, body, url: options.url, ok: true};
+      },
     },
   };
 }
@@ -246,14 +250,12 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   assert.deepEqual(Object.keys(readDef('wxts').imageHeaders), ['User-Agent']);
 });
 
-test('播放：只有无法原生解密的站点声明网页回退', async () => {
-  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j'];
+test('播放：不声明网页回退，播放框只放视频', async () => {
+  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'wxts'];
   for (const key of keys) {
     const def = loadPlugin(path.join(root, 'sources', key + '.js'));
     assert.equal(def.webVideo, undefined, key + ' 不应声明 webVideo');
   }
-  const wxts = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(typeof wxts.webVideo, 'function', 'wxts 需要 webVideo 兜底加密分片');
 });
 
 
@@ -262,7 +264,7 @@ test('播放：只有无法原生解密的站点声明网页回退', async () =>
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.12');
+  assert.equal(def.version, '0.2.13');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '/vod/type/id/190.html', body: list}]);
@@ -312,7 +314,7 @@ test('主清单：自动解析为媒体清单，避免“HLS 使用了不支持�
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.13');
+  assert.equal(def.version, '0.2.14');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');
@@ -360,8 +362,37 @@ test('18J.TV：分片清单去掉 #EXT-X-DISCONTINUITY 后内联给播放器', a
   assert.ok(list[0].hls.manifest.trimEnd().endsWith('#EXT-X-ENDLIST'));
 });
 
-test('无限臀山：非 443 密钥改用网页播放', async () => {
+test('18J.TV：清单抓取失败时按固定路径推导媒体清单', async () => {
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  const play = '<script>var player_aaaa={"url":"https:\\/\\/2608.xbv2608.com\\/20261212\\/V8s75s0I\\/index.m3u8","encrypt":0}</script>';
+  const ctx = ctxWith([{match: '/vod/play/id/255513/sid/1/nid/1.html', body: play}]);
+  const list = await def.videos.call(ctx, '255513', '255513-1-1');
+  assert.equal(list[0].url, 'https://2608.xbv2608.com/20261212/V8s75s0I/hls/index.m3u8');
+  assert.equal(list[0].hls, undefined);
+});
+
+test('18J.TV：发布跳转页不再触发常量赋值崩溃', async () => {
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  const list = readResearch('18j_dom.html');
+  let siteCalls = 0;
+  const ctx = ctxWith([
+    {
+      match: 'xn--b8-7t8d.18j.lat/zzz/index.php/vod/type/id/190.html',
+      body: () => {
+        siteCalls += 1;
+        if (siteCalls === 1) throw Object.assign(new Error('网络连接失败'), {code: 'NETWORK'});
+        return list;
+      },
+    },
+    {match: 'www.18j.lat/zzz/index.php/vod/type/id/190.html', body: '<html><head><title>18J 新域名发布页</title></head><body><p>本站已更换访问域名，请点击下方按钮继续访问最新地址。</p><a href="https://xn--b8-7t8d.18j.lat/zzz/">新域名</a></body></html>'},
+  ]);
+  const page = await def.feed.call(ctx, 'new', {page: 1});
+  assert.ok(page.items.length > 10);
+});
+
+test('无限臀山：非 443 密钥换成同域名 443 镜像后原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
+  const keyB64 = Buffer.from('3b87c9d6e8da88fc').toString('base64');
   const media = [
     '#EXTM3U',
     '#EXT-X-VERSION:3',
@@ -382,12 +413,16 @@ test('无限臀山：非 443 密钥改用网页播放', async () => {
     {match: '/play/id/643994/sid/1/nid/1.html', body: html},
     {match: 'smAbXQLr/index.m3u8', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\n2000kb/hls/index.m3u8\n'},
     {match: '2000kb/hls/index.m3u8', body: media},
+    {match: 'aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/key.key', body: keyB64},
   ]);
-  await assert.rejects(() => def.videos.call(ctx, '643994-1-1'), error => error.code === 'UNSUPPORTED');
-  const web = await def.webVideo.call(ctx, '643994-1-1');
-  assert.equal(web.url, 'https://wuxiants773.com/index.php/vod/play/id/643994/sid/1/nid/1.html');
-  assert.deepEqual([...web.navigationDomains], ['wuxiants773.com']);
-  await assert.rejects(() => def.webVideo.call(ctx, 'abc'), error => error.code === 'NOT_FOUND');
+  const list = await def.videos.call(ctx, '643994-1-1');
+  assert.equal(list[0].format, 'hls');
+  assert.ok(list[0].hls, '需要内联清单');
+  const keys = list[0].hls.keys;
+  assert.deepEqual(Object.keys(keys), ['https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/key.key']);
+  assert.equal(keys['https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/key.key'], keyB64);
+  assert.ok(list[0].hls.manifest.includes('URI="https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/key.key"'), '密钥地址改成 443 镜像');
+  assert.ok(!list[0].hls.manifest.includes('#EXT-X-DISCONTINUITY'));
 });
 
 test('ASMR.ONE：语言/媒体形态字段齐全', async () => {

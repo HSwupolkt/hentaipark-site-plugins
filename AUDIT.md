@@ -9,7 +9,8 @@
 - `avbebe` 列表与详情封面实际在 `avbebe.com/wp-content/uploads/...`，重写到 `.org` 后带 `.org Referer` 会有 4/36 张返回 403；已移除图片 Referer、只保留 UA，实测 36/36 返回 200。
 - 夜社封面域 `vods3.ejhx7q0rrrnhamudki.com`、`pic3.yzzyimg.online` 曾出现 503（`upstream connect error`），并可能间歇复现，插件已将这两个域的封面经 `wsrv.nl` 图片代理输出；`p.lzp261211.com` 等可用图床仍保持直链。
 - `18j`、`wxts` 的分片清单都带 `#EXT-X-DISCONTINUITY`：播放端解析器在点播清单遇到该标记会直接报“HLS 使用了不支持的媒体格式”。插件已拉取清单、去掉标记并把分片改成绝对地址，用 `hls.manifest` 内联返回。
-- `wxts` 的 `#EXT-X-KEY` 指向 `https://tsbfask.com:65/...`，该主机 443 只回 503，密钥只能从 65 端口取；插件 HTTP 权限限 443，无法代取密钥。因此 `wxts` 在 `videos()` 抛 `UNSUPPORTED`，由 `webVideo()` 打开站点播放页，交给浏览器 MSE 解码。
+- `wxts` 的分片与 `#EXT-X-KEY` 大量落在 `https://tsbfask.com:65/`（577 段里 559 段在 65 端口），播放端只放行 443。实测同一路径在 `aoskkzzay.com:443` 全部可 200 取回，插件已把分片与密钥统一镜像到 443，密钥随 `hls.keys` 下发；抽样解密后为 H.264（1280×704）+ AAC。
+- 不再使用 `webVideo`：接口只能给网页地址，播放框会被整页网页占满。
 - `1anime` 播放源实测为单码率 H.264 8bit（1080p 或 720p）+ AAC，无 `#EXT-X-KEY` 加密、无低清备选；插件只负责给出清单地址与 `hls` 格式，码率与解码由播放端决定。
 - 云主机出口受限或上游不可用：`yhdm`（503）、`asmrone`（503）。这些站点插件仍保留真实解析与线路切换；404/410/403/429/466 不再把原始状态码直接抛给界面，403/466 走站点验证页。
 - 当前收录 7 个站点。

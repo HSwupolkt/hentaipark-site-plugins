@@ -75,13 +75,13 @@
     {
       "key": "18j",
       "name": "18J.TV",
-      "version": "0.2.12",
+      "version": "0.2.13",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "18J.TV：国产、日韩、欧美、伦理、成人动漫与吃瓜分类，支持搜索、选集和原生 HLS 播放",
       "file": "sources/18j.js",
-      "sha256": "591aa0cdc4b2e17a331a97ad31bbb88c0ad576a3b7cd6703a9235facb4c891d1",
+      "sha256": "d6fead10a0400a6701a2ef24a6459d41f90cb8aa4f51bbc4768565e6861d4db5",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/18j.js",
       "appDomain": "成人视频"
@@ -89,13 +89,13 @@
     {
       "key": "wxts",
       "name": "无限臀山",
-      "version": "0.2.13",
+      "version": "0.2.14",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "无限臀山：最新、分类、搜索与原生 HLS 播放",
       "file": "sources/wxts.js",
-      "sha256": "22e39235894031f5fe159a2a7d763b3fe774fcdbd08b000cbcf598cccec2d22b",
+      "sha256": "abe4812dd2865cfe88af24949ed6a8b337b970c215fa01f7cec7b1bafdf08667",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js",
       "appDomain": "成人视频"

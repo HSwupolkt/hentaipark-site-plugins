@@ -6,8 +6,6 @@
 // 播放页 player_aaaa 直接给 m3u8；媒体可能落在第三方 CDN，必须用 native + session 逐跳授权，
 // 不能声明成 browser（否则会报“媒体浏览器离开了站点声明的地址”）。
 const BASE = 'https://wxts.wuxiants773.com';
-// 网页播放走可直连的主域；wxts 子域常返回 503。
-const APEX = 'https://wuxiants773.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FEEDS = [
   {key: 'latest', label: '最新', path: ''},
@@ -281,20 +279,47 @@ async function mediaListOf(app, url, referer) {
   }
 }
 
-// 客户端 HLS 解析器遇到点播清单里的 #EXT-X-DISCONTINUITY 会直接判为“不支持的媒体格式”，
-// 这站的清单还混着非 443 端口的 AES-128 密钥（插件只能取 443），所以先改写清单、能内联就内联，
-// 需要密钥时退回应用内网页播放（由站点自己的网页播放器解码）。
-async function prepareHls(app, url, referer) {
-  let text = '';
-  try {
-    text = String(await app.http.text(url, {timeout: 15000, headers: {Referer: referer}}) || '');
-  } catch (_) {
-    return null;
+// 客户端 HLS 解析器对点播清单很挑：遇到 #EXT-X-DISCONTINUITY、#EXT-X-MAP 等标签会直接判为
+// “HLS 使用了不支持的媒体格式”，主清单（#EXT-X-STREAM-INF）更是直接拒绝。站点又常把不同日期的
+// 分片拼进同一份清单，密钥还挂在非 443 端口（应用只放行 443）。所以这里在插件侧把清单重写成
+// 绝对地址、去掉不连续标记，并把 443 上取得到的密钥随清单一起交给播放器。
+async function fetchText(app, url, referer) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const text = String(await app.http.text(url, {timeout: 20000, headers: {Referer: referer}}) || '');
+      if (text) return text;
+    } catch (_) {}
   }
+  return '';
+}
+async function fetchKey(app, url, referer) {
+  try {
+    const res = await app.http.request({url, timeout: 15000, responseType: 'base64', headers: {Referer: referer}});
+    const body = String((res && res.body) || '').replace(/\s+/g, '');
+    return /^[A-Za-z0-9+/]{22}==$/.test(body) ? body : '';
+  } catch (_) {
+    return '';
+  }
+}
+// 分片和密钥常被塞到非 443 端口；应用只放行 443，这里换成清单同域名的 443 同路径镜像。
+function mirrorAddress(absolute, base) {
+  if (absolute.port && absolute.port !== '443') {
+    try {
+      return new URL(absolute.pathname + absolute.search, base);
+    } catch (_) {
+      return absolute;
+    }
+  }
+  return absolute;
+}
+async function prepareHls(app, url, referer) {
+  const text = await fetchText(app, url, referer);
+  if (!text) return null;
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (!/^#EXTM3U$/i.test(String(lines[0] || ''))) return null;
   if (lines.some(line => /^#EXT-X-STREAM-INF:/.test(line))) return null;
   const out = ['#EXTM3U'];
+  const keys = {};
   let ended = false;
   for (let i = 1; i < lines.length; i += 1) {
     const line = lines[i];
@@ -302,8 +327,32 @@ async function prepareHls(app, url, referer) {
     if (/^#EXT-X-(?:MAP|BYTERANGE|GAP|PART|PRELOAD-HINT|I-FRAMES-ONLY):?/.test(line)) return null;
     if (/^#EXT-X-KEY:/.test(line)) {
       const method = (/METHOD=([A-Z0-9-]+)/i.exec(line) || [])[1] || '';
-      if (!/^NONE$/i.test(method)) return {web: true};
-      out.push(line);
+      if (/^NONE$/i.test(method)) {
+        out.push(line);
+        continue;
+      }
+      const raw = (/URI="([^"]+)"/i.exec(line) || [])[1];
+      if (!raw) return null;
+      let absolute = null;
+      try { absolute = new URL(raw, url); } catch (_) { return null; }
+      let target = absolute.href;
+      let encoded = '';
+      if (!absolute.port || absolute.port === '443') encoded = await fetchKey(app, absolute.href, referer);
+      if (!encoded) {
+        // 密钥常同时镜像在清单本身的域名上，换到 443 再取一次。
+        let mirror = null;
+        try { mirror = new URL(absolute.pathname + absolute.search, url); } catch (_) {}
+        if (mirror) {
+          const retried = await fetchKey(app, mirror.href, referer);
+          if (retried) {
+            encoded = retried;
+            target = mirror.href;
+          }
+        }
+      }
+      if (!encoded) return null;
+      keys[target] = encoded;
+      out.push(line.replace(raw, target));
       continue;
     }
     if (/^#EXT-X-ENDLIST$/i.test(line)) ended = true;
@@ -312,7 +361,7 @@ async function prepareHls(app, url, referer) {
       continue;
     }
     try {
-      out.push(new URL(line, url).href);
+      out.push(mirrorAddress(new URL(line, url), url).href);
     } catch (_) {
       return null;
     }
@@ -320,13 +369,13 @@ async function prepareHls(app, url, referer) {
   if (!ended) return null;
   const manifest = out.join('\n') + '\n';
   if (manifest.length > 2 * 1024 * 1024) return null;
-  return {manifest};
+  return {manifest, keys};
 }
 
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.13',
+  version: '0.2.14',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -408,16 +457,14 @@ Park.register({
       const resolved = await mediaListOf(this, url, referer);
       if (resolved) url = resolved;
       const prepared = await prepareHls(this, url, referer);
-      // 清单带非 443 端口的 AES-128 密钥，原生解密走不通，改由应用内网页播放。
-      if (prepared && prepared.web) throw Park.error('UNSUPPORTED', '该集分片使用网页端密钥，已切换网页播放');
       if (prepared && prepared.manifest) {
         return [{
           url,
           label: '原画',
           preferred: true,
           format,
-          // 清单已在插件侧改写：去掉播放器拒绝的 #EXT-X-DISCONTINUITY，分片换成绝对地址。
-          hls: {manifest: prepared.manifest, keys: {}},
+          // 清单已在插件侧改写，密钥换成同域名 443 镜像后随清单一起交给播放器。
+          hls: {manifest: prepared.manifest, keys: prepared.keys},
           headers: {Referer: referer},
         }];
       }
@@ -430,22 +477,6 @@ Park.register({
       // 播放器只接受 referer/origin/accept/accept-language，带 User-Agent 会被判为不允许的请求头。
       headers: {Referer: referer},
     }];
-  },
-
-  // 原生无法解密的加密分片，交给应用内网页播放；站点播放页自带 hls.js + 浏览器 MSE。
-  async webVideo(id, episodeId) {
-    const value = String(id || '').trim();
-    const ep = String(episodeId == null ? '' : episodeId);
-    let target = value;
-    if (/^\d+-\d+-\d+$/.test(ep)) target = ep;
-    else if (!/^\d+-\d+-\d+$/.test(value)) target = value + '-1-1';
-    const path = playPath(target);
-    if (!path) throw Park.error('NOT_FOUND', '视频不存在或已下架');
-    return {
-      url: APEX + path,
-      navigationDomains: ['wuxiants773.com'],
-      frameDomains: [],
-    };
   },
 
 });
