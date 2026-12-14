@@ -51,11 +51,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/18j.js</code></td>
 </tr>
 <tr>
-<td width="138" nowrap><strong>海角网</strong></td>
-<td width="138" nowrap>吃瓜</td>
-<td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/hjw01.js</code></td>
-</tr>
-<tr>
 <td width="138" nowrap><strong>无限臀山</strong></td>
 <td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js</code></td>
@@ -78,7 +73,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 │   ├── yhdm.js
 │   ├── 1anime.js
 │   ├── 18j.js
-│   ├── hjw01.js
 │   └── wxts.js
 ├── templates/maccms/   # MacCMS 共用线路模板
 ├── tools/              # 索引生成、线路同步、真实审计
@@ -92,8 +86,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 - 夜社：`auto` 或 5 个镜像；
 - 第一动漫：`auto` 或 3 个镜像；
 - AVBEBE：`auto` 或 2 个镜像；
-- 18J.TV：`auto` 或 2 个镜像；
-- 海角网：`auto` 或 7 个镜像；
+- 18J.TV：`auto` 或 2 个镜像。
 
 `auto` 的尝试顺序是“上次成功线路 → 默认线路 → 其余线路”，只有 DNS、连接、超时等网络错误才换线；固定线路只走所选域名，不自动切换。`www`、裸域、图片 CDN 这类别名不会被包装成线路设置。
 

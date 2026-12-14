@@ -99,7 +99,7 @@ function cardOf(box, link) {
     title,
     subtitle: textOf(box.querySelector('.video-info p, p')),
     cover,
-    coverAspect: 1.33,
+    coverAspect: 16 / 9,
     mediaKind: 'video',
     url: BASE + playPath(id),
   };
@@ -244,7 +244,7 @@ function formatOf(url) {
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.10',
+  version: '0.2.11',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -302,7 +302,7 @@ Park.register({
       title: String(vod.vod_name || '').trim() || String(id),
       subtitle: String(vod.vod_class || '').trim(),
       cover: imageUrl(data.poster || ''),
-      coverAspect: 1.33,
+      coverAspect: 16 / 9,
       mediaKind: 'video',
       language: 'zh',
       description: String(vod.vod_blurb || vod.vod_content || '').trim(),
@@ -326,7 +326,8 @@ Park.register({
       label: '原画',
       preferred: true,
       ...(format ? {format} : {}),
-      headers: {Referer: BASE + '/', 'User-Agent': UA},
+      // 播放器只接受 referer/origin/accept/accept-language，带 User-Agent 会被判为不允许的请求头。
+      headers: {Referer: BASE + '/'},
     }];
   },
 

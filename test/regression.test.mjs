@@ -62,15 +62,14 @@ function readResearch(name) {
 const tests = [];
 function test(name, fn) { tests.push({name, fn}); }
 
-test('索引：8 个站点、名称与软件域完整', async () => {
+test('索引：7 个站点、名称与软件域完整', async () => {
   const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
   const expected = {
     yeshe: ['夜社', '成人视频'], asmrone: ['ASMR.ONE', '音声'], avbebe: ['AVBEBE', 'JAV'],
     yhdm: ['樱花动漫', '里番'], '1anime': ['第一动漫', '里番'],
-    '18j': ['18J.TV', '成人视频'], hjw01: ['海角网', '吃瓜'],
-    wxts: ['无限臀山', '成人视频'],
+    '18j': ['18J.TV', '成人视频'], wxts: ['无限臀山', '成人视频'],
   };
-  assert.equal(index.sources.length, 8);
+  assert.equal(index.sources.length, 7);
   for (const source of index.sources) {
     assert.deepEqual([source.name, source.appDomain], expected[source.key], source.key);
     assert.match(source.url, new RegExp(`/sources/${source.key}\\.js$`));
@@ -84,7 +83,7 @@ test('AVBEBE：三处来源与自签名 CDN 过滤', async () => {
   const def = loadPlugin(path.join(root, 'sources/avbebe.js'));
   assert.equal(def.homepage, 'https://avbebe.org');
   assert.equal(same(def.domains), same(['avbebe.org', 'avbebe.com']));
-  assert.equal(def.version, '0.1.12');
+  assert.equal(def.version, '0.1.13');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const detail = `<html><body><h1 class="jeg_post_title">测试</h1><div data-item='{"title":"正片","sources":[{"src":"https://t33.cdn2020.com/bad.m3u8"},{"src":"https://52cute.com/acg/watch/42452/video.m3u8"}]}'></div></body></html>`;
@@ -109,7 +108,7 @@ test('AVBEBE：iframe 播放页解析出直链，不走旧 WebView', async () =>
 
 test('樱花动漫：cover_image 映射到列表与详情，封面走原生加载', async () => {
   const def = loadPlugin(path.join(root, 'sources/yhdm.js'));
-  assert.equal(def.version, '0.2.7');
+  assert.equal(def.version, '0.2.8');
   assert.match(def.imageHeaders.Referer, /^https:\/\//);
   const fixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-list.json'), 'utf8');
   const detailFixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-detail.json'), 'utf8');
@@ -124,38 +123,48 @@ test('樱花动漫：cover_image 映射到列表与详情，封面走原生加�
   assert.ok(detail.cover.endsWith('.bnc'));
 });
 
-test('海角网：图片 AES 解密、DPlayer 与视频直链', async () => {
-  const def = loadPlugin(path.join(root, 'sources/hjw01.js'));
-  assert.equal(same(def.feeds.map(feed => feed.label)), same(['海角首页', '海角热门', '今日更新', '海角原创', '海角乱伦', '热门吃瓜', '网黄精品', 'AI短剧', '绿帽淫妻']));
-  assert.equal(def.defaultFeed, 'home');
-  assert.equal(def.version, '0.2.10');
-  assert.equal(def.imageDecrypt.type, 'aes-cbc');
-  assert.equal(def.imageDecrypt.key, 'f5d965df75336270');
-  assert.equal(def.media.mode, 'native');
-  const detail = `<html><body><h1 class="novel-title">测试帖子</h1><div class="text text-content"><p>第一段</p><p>第二段</p><div class="videoplayer" data-video_id="v1" data-config='{"video":{"type":"hls","url":"https://cdn.example.com/a.m3u8","pic":"https://img.example.com/a.jpg"}}'></div></div></body></html>`;
-  const ctx = ctxWith([{match: '/archives/123/', body: detail}]);
-  const data = await def.detail.call(ctx, '123');
-  assert.equal(same(data.content.filter(block => block.type === 'text').map(block => block.text)), same(['第一段', '第二段']));
-  const video = data.content.find(block => block.type === 'video');
-  assert.ok(video && video.id);
-  const videos = await def.videos.call(ctx, '123', video.id);
-  assert.equal(videos[0].url, 'https://cdn.example.com/a.m3u8');
-  assert.equal(videos[0].format, 'hls');
-});
-
-test('海角网：旧线路 JS 跳转后自动跟随到新域名', async () => {
-  const def = loadPlugin(path.join(root, 'sources/hjw01.js'));
-  const redirect = `<html><body><a id="go" href="https://www.zduyxlivs.cc/">加载中...</a><script>document.getElementById('go').click()</script></body></html>`;
+test('樱花动漫：playback-playlist 清单端点必须声明 hls，避免直连被当成源错误', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yhdm.js'));
+  const detailFixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-detail.json'), 'utf8');
+  const body = JSON.stringify({
+    code: 0,
+    data: {access: 1, playback_sources: [
+      {codec: 2, url: '/api/v1/content/playback-playlist?ticket=hevc'},
+      {codec: 1, url: '/api/v1/content/playback-playlist?ticket=avc'},
+    ]},
+  });
   const ctx = ctxWith([
-    {match: 'hjwang47.com/', body: redirect},
-    {match: 'www.zduyxlivs.cc/', body: readResearch('hjw01_dom.html')},
-  ], {mirror: 'https://hjwang47.com'});
-  const page = await def.feed.call(ctx, 'home', {page: 1});
-  assert.ok(page.items.length > 0);
-  assert.ok(ctx.seen.some(row => row.url.includes('www.zduyxlivs.cc')));
+    {match: '/api/v1/content/detail', body: detailFixture},
+    {match: '/api/v1/content/episodes', body: JSON.stringify({code: 0, data: {list: [{detail_id: 'd1', name: '正片'}]}})},
+    {match: '/api/v1/content/body', body},
+  ]);
+  const bound = Object.assign(ctx, def);
+  const detail = await def.detail.call(bound, JSON.parse(detailFixture).data.id);
+  const videos = await def.videos.call(bound, detail.id);
+  assert.match(videos[0].url, /playback-playlist\?ticket=avc/);
+  assert.equal(videos[0].format, 'hls');
+  assert.equal(videos[0].headers['User-Agent'], undefined);
 });
 
+test('播放源请求头：只保留 referer，不能带 User-Agent', async () => {
+  const j18 = loadPlugin(path.join(root, 'sources/18j.js'));
+  const play = '<script>var player_aaaa={"url":"https:\\/\\/cdn.example.com\\/a.m3u8","encrypt":0}</script>';
+  const jctx = ctxWith([{match: '/vod/play/id/255513/sid/1/nid/1.html', body: play}]);
+  const jv = await j18.videos.call(jctx, '255513', '255513-1-1');
+  assert.deepEqual(Object.keys(jv[0].headers), ['Referer']);
 
+  const wxts = loadPlugin(path.join(root, 'sources/wxts.js'));
+  const whtml = readResearch('wxts_play_dec.html');
+  const wctx = ctxWith([{match: '/play/id/643994/sid/1/nid/1.html', body: whtml}]);
+  const wv = await wxts.videos.call(wctx, '643994-1-1');
+  assert.deepEqual(Object.keys(wv[0].headers), ['Referer']);
+
+  const avbebe = loadPlugin(path.join(root, 'sources/avbebe.js'));
+  const detail = `<html><body><h1 class="jeg_post_title">测试</h1><div data-item='{"title":"正片","sources":[{"src":"https://52cute.com/acg/watch/1/video.m3u8"}]}'></div></body></html>`;
+  const actx = Object.assign(ctxWith([{match: '/archives/1', body: detail}]), avbebe);
+  const av = await avbebe.videos.call(actx, '1');
+  assert.deepEqual(Object.keys(av[0].headers), ['Referer']);
+});
 
 test('HTTP 403/410：不再把原始状态码裸抛给界面', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
@@ -210,17 +219,13 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   const j18 = readDef('18j');
   assert.equal(j18.imageNetwork, undefined);
   assert.match(j18.imageHeaders.Referer, /^https:\/\//);
-  const hjw = readDef('hjw01');
-  assert.equal(hjw.imageNetwork, undefined);
-  assert.equal(hjw.imageDecrypt.type, 'aes-cbc');
-  assert.match(hjw.imageHeaders.Referer, /^https:\/\//);
   const wxts = readDef('wxts');
   assert.equal(wxts.imageNetwork, undefined);
   assert.equal(wxts.imageHeaders.Referer, undefined);
   const avbebe = readDef('avbebe');
   assert.equal(avbebe.imageNetwork, undefined);
   assert.deepEqual(Object.keys(avbebe.imageHeaders), ['User-Agent'], 'AVBEBE 图床不能带 .org Referer');
-  for (const key of ['yeshe', 'asmrone', 'yhdm', '1anime', '18j', 'hjw01']) {
+  for (const key of ['yeshe', 'asmrone', 'yhdm', '1anime', '18j']) {
     const def = readDef(key);
     assert.equal(def.imageNetwork, undefined, key + ' 不应保留浏览器封面回退');
     assert.deepEqual(Object.keys(def.imageHeaders).sort(), ['Referer', 'User-Agent'].sort(), key + ' 图片请求头只保留 Referer/UA');
@@ -230,7 +235,7 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
 });
 
 test('播放：不声明旧 WebView 网页回退，避免“请更新 Android System WebView”', async () => {
-  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01', 'wxts'];
+  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'wxts'];
   for (const key of keys) {
     const def = loadPlugin(path.join(root, 'sources', key + '.js'));
     assert.equal(def.webVideo, undefined, key + ' 不应声明 webVideo');
@@ -243,7 +248,7 @@ test('播放：不声明旧 WebView 网页回退，避免“请更新 Android Sy
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.9');
+  assert.equal(def.version, '0.2.10');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '/vod/type/id/190.html', body: list}]);
@@ -269,7 +274,7 @@ test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.10');
+  assert.equal(def.version, '0.2.11');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');
@@ -302,8 +307,8 @@ test('ASMR.ONE：语言/媒体形态字段齐全', async () => {
   assert.equal(page.items[4].voiceMediaForm, 'mixed');
 });
 
-test('全部 8 站点：视频媒体统一 native + session，不声明固定 CDN 域', async () => {
-  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01', 'wxts'];
+test('全部 7 站点：视频媒体统一 native + session，不声明固定 CDN 域', async () => {
+  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'wxts'];
   for (const key of keys) {
     const def = loadPlugin(path.join(root, 'sources', key + '.js'));
     assert.ok(def.media, key + ' 需要媒体权限声明');
@@ -312,8 +317,6 @@ test('全部 8 站点：视频媒体统一 native + session，不声明固定 CD
     assert.ok(def.media.origin.startsWith('https://'), key + ' media.origin');
     assert.equal(def.media.domains, undefined, key + ' 不应声明固定 CDN domains');
   }
-  const hjw = fs.readFileSync(path.join(root, 'sources/hjw01.js'), 'utf8');
-  assert.match(hjw, /imageDecrypt:/);
   const oneanime = fs.readFileSync(path.join(root, 'sources/1anime.js'), 'utf8');
   assert.match(oneanime, /objectAfter\(html, 'player_aaaa'\)/);
   assert.ok(!/var\\s\+player_aaaa\\s\*=\\s\*\\(\\{\[\\s\\S\]\*\?\\}\\)/.test(oneanime));

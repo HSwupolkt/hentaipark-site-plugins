@@ -91,7 +91,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.2.7',
+  version: '0.2.8',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -244,10 +244,14 @@ Park.register({
     }
     const source = sources.find(row => Number(row.codec) === 1) || sources[0];
     const url = absolute(source.url);
-    const format = /\.m3u8(?:$|[?#])|m3u8\.php/i.test(url) ? 'hls' : (/\.mp4(?:$|[?#])/i.test(url) ? 'mp4' : undefined);
+    // 播放地址是 /api/v1/content/playback-playlist?ticket=... 这类无扩展名清单端点，
+    // 按扩展名判断会漏掉 format，直连播放器把 m3u8 当普通文件打开就是 y10 Source error。
+    const format = /\.m3u8(?:$|[?#])|m3u8\.php|playback-playlist/i.test(url)
+      ? 'hls'
+      : (/\.mp4(?:$|[?#])/i.test(url) ? 'mp4' : 'hls');
     return [{
       url,
-      ...(format ? {format} : {}),
+      format,
       label: '原画',
       preferred: true,
       headers: {Referer: BASE + '/'},

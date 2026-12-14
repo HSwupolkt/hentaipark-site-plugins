@@ -95,22 +95,6 @@ test('AVBEBE 封面比例跟随真实图片尺寸', async () => {
   assert.equal(data.coverAspect, 566 / 800);
 });
 
-test('海角网 列表/详情/图文', async () => {
-  const def = loadPlugin(path.join(root, 'sources/hjw01.js'));
-  const ctx = ctxWith([
-    {match: '/archives/137440/', body: readResearch('hjw_detail.html')},
-    {match: '/category/hjyc/', body: readResearch('hjw01_dom.html')},
-    {match: '/', body: readResearch('hjw01_dom.html')},
-  ]);
-  const page = await def.feed.call(ctx, 'latest', {page: 1});
-  assert.ok(page.items.length > 0);
-  const data = await def.detail.call(ctx, '137440');
-  assert.ok(data.title.length > 0);
-  assert.ok(data.content.some(block => block.type === 'image'));
-  const chapter = await def.chapter.call(ctx, '137440', '_');
-  assert.ok(chapter.pages.length > 0);
-});
-
 test('无限臀山 列表/详情/播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
   const ctx = ctxWith([

@@ -7,16 +7,14 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
 const expectedDomains = {
   yeshe: '成人视频', asmrone: '音声', avbebe: 'JAV', yhdm: '里番', '1anime': '里番',
-  '18j': '成人视频', hjw01: '吃瓜',
-  wxts: '成人视频',
+  '18j': '成人视频', wxts: '成人视频',
 };
 const expectedNames = {
   yeshe: '夜社', asmrone: 'ASMR.ONE', avbebe: 'AVBEBE', yhdm: '樱花动漫',
-  '1anime': '第一动漫', '18j': '18J.TV',
-  hjw01: '海角网', wxts: '无限臀山',
+  '1anime': '第一动漫', '18j': '18J.TV', wxts: '无限臀山',
 };
 
-assert.equal(index.sources.length, 8);
+assert.equal(index.sources.length, 7);
 for (const source of index.sources) {
   assert.equal(source.name, expectedNames[source.key], source.key + ' 名称');
   assert.equal(source.appDomain, expectedDomains[source.key], source.key + ' 软件域');
@@ -41,11 +39,6 @@ for (const source of index.sources) {
   assert.ok(readme.includes('<td width="138" nowrap><strong>' + source.name + '</strong></td>'), source.key + ' 的站点列缺失');
   assert.ok(readme.includes('<td width="138" nowrap>' + source.appDomain + '</td>'), source.key + ' 的所属域列缺失');
 }
-assert.match(read('hjw01'), /type: 'article'/);
-assert.match(read('hjw01'), /category: 'feed'/);
-assert.match(read('hjw01'), /const FEEDS = \[[\s\S]*?'海角首页'[\s\S]*?'海角热门'[\s\S]*?'今日更新'[\s\S]*?'海角原创'[\s\S]*?'海角乱伦'[\s\S]*?'热门吃瓜'[\s\S]*?'网黄精品'[\s\S]*?'AI短剧'[\s\S]*?'绿帽淫妻'/);
-assert.match(read('hjw01'), /blocks\.push\(\{type: 'text', text:/);
-assert.match(read('hjw01'), /imageDecrypt:/);
 assert.match(read('18j'), /media: \{mode: 'native'/);
 assert.match(read('wxts'), /media: \{mode: 'native'/);
 assert.match(read('avbebe'), /const BASE = 'https:\/\/avbebe\.org'/);
@@ -53,4 +46,4 @@ assert.match(read('avbebe'), /headers: \{Referer: activeHost \|\| BASE\}/);
 assert.match(read('asmrone'), /voiceLanguageStatus:/);
 assert.match(read('asmrone'), /voiceMediaForm:/);
 
-console.log('PASS 8 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');
+console.log('PASS 7 个站点的索引、名称、软件域、版本、类型、分类、媒体模式和关键修复点');

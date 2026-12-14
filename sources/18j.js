@@ -270,7 +270,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.9',
+  version: '0.2.10',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -370,7 +370,8 @@ Park.register({
       label: '原画',
       preferred: true,
       ...(format ? {format} : {}),
-      headers: {Referer: activeOrigin + BASE_PATH + '/', 'User-Agent': UA},
+      // 播放器只接受 referer/origin/accept/accept-language，带 User-Agent 会被判为不允许的请求头。
+      headers: {Referer: activeOrigin + BASE_PATH + '/'},
     }];
   },
 });

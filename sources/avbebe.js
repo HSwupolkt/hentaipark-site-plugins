@@ -386,7 +386,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.12',
+  version: '0.1.13',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -519,7 +519,8 @@ Park.register({
         label: '原画',
         preferred: true,
         ...(format ? {format} : {}),
-        headers: {Referer: episode.page, 'User-Agent': UA},
+        // 播放器只接受 referer/origin/accept/accept-language，带 User-Agent 会被判为不允许的请求头。
+        headers: {Referer: episode.page},
       }];
     }
     const list = episode.sources.map(source => ({

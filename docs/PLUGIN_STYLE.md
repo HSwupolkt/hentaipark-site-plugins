@@ -164,7 +164,7 @@ MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S
 
 - 封面主机变化是常态，不要按图片主机名过滤封面；`cover` 取不到时返回空串，不丢作品。
 - 图片域需要浏览器能力时才声明 `imageNetwork: {mode: 'browser', origin, domains}`；它只影响图片，不扩大站点 Cookie 权限。
-- 加密图（如海角网）声明 `imageDecrypt`，AES-CBC key/iv 用 UTF-8；框架在格式检查前解密。
+- 加密图声明 `imageDecrypt`，AES-CBC key/iv 用 UTF-8；框架在格式检查前解密。
 - 图片 CDN 与视频 CDN 分开声明；不要用 `media.domains` 代替图片域。
 
 ### 6. 新站点交付检查单
@@ -199,7 +199,6 @@ MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S
 | 樱花动漫 | Next.js API adapter | 视频 | 单主域，原生会话 |
 | 第一动漫 | MacCMS + `mirror-core` | 视频/图文 | 3 域名，`auto`/固定线路 |
 | 18J.TV | MacCMS + mirror | 视频 | 2 域名，`auto`/固定线路 |
-| 海角网 | WordPress + `imageDecrypt` | 图文/视频 | 7 域名，AES 封面 |
 | 无限臀山 | MacCMS + session media | 视频 | 单主域，第三方 CDN 会话授权 |
 
 `test/rebuild.test.mjs` 会逐项检查：IIFE 自包含、`Park.register`、无外部模块、`feeds`/`defaultFeed`、`media native + session`、多域名 `mirror`、类型对应播放入口；新增站点也必须先过这张矩阵。
