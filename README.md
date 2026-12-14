@@ -77,10 +77,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 └── test/               # 离线回归、布局与发布校验
 ```
 
-## 编写模式
-
-新增或重写站点前先读 [`docs/PLUGIN_STYLE.md`](docs/PLUGIN_STYLE.md)：一个站点一个 `sources/<key>.js`，清单自包含，索引直接指向脚本；多域名线路按  的 `routed()` 语义处理；视频媒体统一 `native + session`，不绑定会更换的 CDN 域名；改完必须重建索引并跑离线测试与真实审计。
-
 ## 线路设置
 
 只有真正可互换的页面镜像才提供“访问线路”设置：
