@@ -32,6 +32,7 @@ for (const source of index.sources) {
 const read = key => fs.readFileSync(path.join(root, 'sources', key + '.js'), 'utf8');
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 assert.doesNotMatch(readme, /&#8203;|\u200b/, 'README 不能含零宽字符，否则复制脚本地址会 404');
+assert.doesNotMatch(readme, /## 单站直链/, '单站直链区块已删除，链接只保留在表格中');
 for (const source of index.sources) {
   assert.ok(readme.includes(source.url), source.key + ' 的单站直链必须完整出现在 README');
   assert.ok(readme.includes('<td><code>' + source.url + '</code></td>'), source.key + ' 的脚本列必须放完整直链');
