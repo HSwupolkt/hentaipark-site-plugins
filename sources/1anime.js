@@ -588,10 +588,48 @@ async function homeFeed(app) {
   return {items: shown.length ? shown : items, page: 1, hasNext: false};
 }
 
+// 播放端只认媒体清单：主清单（#EXT-X-STREAM-INF）会被判为不支持的格式，
+// 所以这里把主清单解析成具体的媒体清单地址；探测失败一律回退原地址。
+async function mediaListOf(app, url, referer) {
+  let text = '';
+  try {
+    text = String(await app.http.text(url, {timeout: 12000, headers: {Referer: referer}}) || '');
+  } catch (_) {
+    return '';
+  }
+  const lines = text.split(/\r?\n/);
+  if (!/^#EXTM3U/.test(String(lines[0] || '').trim())) return '';
+  let pending = null;
+  let best = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXT-X-STREAM-INF:')) {
+      pending = line.slice('#EXT-X-STREAM-INF:'.length);
+      continue;
+    }
+    if (line.startsWith('#') || pending === null) continue;
+    const attr = pending;
+    pending = null;
+    const codecs = (/CODECS="([^"]*)"/i.exec(attr) || [])[1] || '';
+    const bandwidth = Number((/BANDWIDTH=(\d+)/i.exec(attr) || [])[1] || 0);
+    const size = /RESOLUTION=(\d+)x(\d+)/i.exec(attr);
+    const height = size ? Number(size[2]) : 0;
+    const rank = (/avc1/i.test(codecs) ? 2 : (/hvc1|hev1/i.test(codecs) ? 0 : 1)) * 1e15 + height * 1e8 + bandwidth;
+    if (!best || rank > best.rank) best = {rank, line};
+  }
+  if (!best) return '';
+  try {
+    return new URL(best.line, url).href;
+  } catch (_) {
+    return '';
+  }
+}
+
 Park.register({
   key: '1anime',
   name: '第一动漫',
-  version: '0.1.11',
+  version: '0.1.12',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -742,6 +780,10 @@ Park.register({
     };
     if (/\.m3u8(?:$|[?#])|m3u8\.php/i.test(url)) source.format = 'hls';
     else if (/\.mp4(?:$|[?#])/i.test(url)) source.format = 'mp4';
+    if (source.format === 'hls') {
+      const resolved = await mediaListOf(this, url, host + '/');
+      if (resolved) source.url = resolved;
+    }
     return [source];
   },
 

@@ -198,6 +198,43 @@ function formatOf(url) {
   if (/\.mp4(?:$|[?#])/i.test(value)) return 'mp4';
   return undefined;
 }
+// 播放端只认媒体清单：主清单（#EXT-X-STREAM-INF）会被判为不支持的格式，
+// 所以这里把主清单解析成具体的媒体清单地址；探测失败一律回退原地址。
+async function mediaListOf(app, url, referer) {
+  let text = '';
+  try {
+    text = String(await app.http.text(url, {timeout: 12000, headers: {Referer: referer}}) || '');
+  } catch (_) {
+    return '';
+  }
+  const lines = text.split(/\r?\n/);
+  if (!/^#EXTM3U/.test(String(lines[0] || '').trim())) return '';
+  let pending = null;
+  let best = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXT-X-STREAM-INF:')) {
+      pending = line.slice('#EXT-X-STREAM-INF:'.length);
+      continue;
+    }
+    if (line.startsWith('#') || pending === null) continue;
+    const attr = pending;
+    pending = null;
+    const codecs = (/CODECS="([^"]*)"/i.exec(attr) || [])[1] || '';
+    const bandwidth = Number((/BANDWIDTH=(\d+)/i.exec(attr) || [])[1] || 0);
+    const size = /RESOLUTION=(\d+)x(\d+)/i.exec(attr);
+    const height = size ? Number(size[2]) : 0;
+    const rank = (/avc1/i.test(codecs) ? 2 : (/hvc1|hev1/i.test(codecs) ? 0 : 1)) * 1e15 + height * 1e8 + bandwidth;
+    if (!best || rank > best.rank) best = {rank, line};
+  }
+  if (!best) return '';
+  try {
+    return new URL(best.line, url).href;
+  } catch (_) {
+    return '';
+  }
+}
 function canSwitch(error) {
   if (!error) return false;
   if (['NETWORK', 'TIMEOUT', 'CONNECT_TIMEOUT', 'RECEIVE_TIMEOUT', 'SEND_TIMEOUT', 'DNS', 'CONNECTION', 'RESPONSE_STREAM'].includes(String(error.code || ''))) return true;
@@ -270,7 +307,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.10',
+  version: '0.2.11',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -362,9 +399,13 @@ Park.register({
     const parts = ep.split('-');
     const path = BASE_PATH + '/index.php/vod/play/id/' + parts[0] + '/sid/' + parts[1] + '/nid/' + parts[2] + '.html';
     const html = await getHtml(this, path);
-    const url = mediaOf(html);
+    let url = mediaOf(html);
     if (!url) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
     const format = formatOf(url);
+    if (format === 'hls') {
+      const resolved = await mediaListOf(this, url, activeOrigin + BASE_PATH + '/');
+      if (resolved) url = resolved;
+    }
     return [{
       url,
       label: '原画',

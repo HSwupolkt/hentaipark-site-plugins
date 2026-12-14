@@ -47,13 +47,13 @@
     {
       "key": "yhdm",
       "name": "樱花动漫",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "anime",
       "description": "樱花动漫（里番、同人、3D 动画），按原站分类浏览，支持搜索与在线播放",
       "file": "sources/yhdm.js",
-      "sha256": "aa29d3492e70cbda0ab9dc2723fbf90155fbfea5285417fa1972bf40a97f89e9",
+      "sha256": "ba4104d2c5a972e20072f844784862f3ab369daf601de45d774cd78308b72745",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/yhdm.js",
       "appDomain": "里番"
@@ -61,13 +61,13 @@
     {
       "key": "1anime",
       "name": "第一动漫",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "anime",
       "description": "第一动漫：首页、绅士、里番、短片、3D、图文按原站栏目呈现，支持原生 HLS 播放",
       "file": "sources/1anime.js",
-      "sha256": "a006721dd82dd08d3e1d19d35065b7fa72c90c569cad0716f355ff2e8d3be635",
+      "sha256": "26606e2f7e4ea60f26ddcd219214c38f2c39fcc67a31aa036db3b180bc4222d9",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/1anime.js",
       "appDomain": "里番"
@@ -75,13 +75,13 @@
     {
       "key": "18j",
       "name": "18J.TV",
-      "version": "0.2.10",
+      "version": "0.2.11",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "18J.TV：国产、日韩、欧美、伦理、成人动漫与吃瓜分类，支持搜索、选集和原生 HLS 播放",
       "file": "sources/18j.js",
-      "sha256": "1f1cae055b867f87fd921b1c9bac406a19d2ad901acfe477aad1c26433c6d9b5",
+      "sha256": "9c236041de08ab1b65dfc19a0a06f71aa054adf8c5068f97dae69a769e3dacac",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/18j.js",
       "appDomain": "成人视频"
@@ -89,13 +89,13 @@
     {
       "key": "wxts",
       "name": "无限臀山",
-      "version": "0.2.11",
+      "version": "0.2.12",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "无限臀山：最新、分类、搜索与原生 HLS 播放",
       "file": "sources/wxts.js",
-      "sha256": "f1c7a36cd4c15374a2b850b0eba301a6106684b6b85ba6a45800edadbb536f88",
+      "sha256": "3a2a6b4a7d5efdc18e955b9b1d3166f354f6b2ac7a23eea16143046184ed599f",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js",
       "appDomain": "成人视频"

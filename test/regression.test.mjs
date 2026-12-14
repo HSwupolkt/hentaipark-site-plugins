@@ -108,7 +108,7 @@ test('AVBEBE：iframe 播放页解析出直链，不走旧 WebView', async () =>
 
 test('樱花动漫：cover_image 映射到列表与详情，封面走原生加载', async () => {
   const def = loadPlugin(path.join(root, 'sources/yhdm.js'));
-  assert.equal(def.version, '0.2.8');
+  assert.equal(def.version, '0.2.9');
   assert.match(def.imageHeaders.Referer, /^https:\/\//);
   const fixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-list.json'), 'utf8');
   const detailFixture = fs.readFileSync(path.join(here, 'fixtures/yhdm-detail.json'), 'utf8');
@@ -144,6 +144,18 @@ test('樱花动漫：playback-playlist 清单端点必须声明 hls，避免直�
   assert.match(videos[0].url, /playback-playlist\?ticket=avc/);
   assert.equal(videos[0].format, 'hls');
   assert.equal(videos[0].headers['User-Agent'], undefined);
+
+  // 主清单要继续解析成媒体清单，否则播放端仍会报“不支持的媒体格式”。
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=1280x720\nmedia/index.m3u8\n';
+  const resolvedCtx = ctxWith([
+    {match: '/api/v1/content/detail', body: detailFixture},
+    {match: '/api/v1/content/episodes', body: JSON.stringify({code: 0, data: {list: [{detail_id: 'd1', name: '正片'}]}})},
+    {match: '/api/v1/content/body', body},
+    {match: 'playback-playlist', body: master},
+  ]);
+  const resolved = await def.videos.call(Object.assign(resolvedCtx, def), detail.id);
+  assert.equal(resolved[0].url, 'https://yhdmanime.com/api/v1/content/media/index.m3u8');
+  assert.equal(resolved[0].format, 'hls');
 });
 
 test('播放源请求头：只保留 referer，不能带 User-Agent', async () => {
@@ -248,7 +260,7 @@ test('播放：不声明旧 WebView 网页回退，避免“请更新 Android Sy
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.10');
+  assert.equal(def.version, '0.2.11');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '/vod/type/id/190.html', body: list}]);
@@ -272,9 +284,33 @@ test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   assert.equal(videos[0].headers.Referer, 'https://xn--b8-7t8d.18j.lat/zzz/');
 });
 
+test('主清单：自动解析为媒体清单，避免“HLS 使用了不支持的媒体格式”', async () => {
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2281000,RESOLUTION=1920x1080,CODECS="hev1.1.6.L120"\nhls/hevc.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=3120000,RESOLUTION=1280x720,CODECS="avc1.640020,mp4a.40.2"\nhls/avc.m3u8\n';
+  const j18 = loadPlugin(path.join(root, 'sources/18j.js'));
+  const play = '<script>var player_aaaa={"url":"https:\\/\\/2608.xbv2608.com\\/20261212\\/V8s75s0I\\/index.m3u8","encrypt":0}</script>';
+  const jctx = ctxWith([
+    {match: '/vod/play/id/255513/sid/1/nid/1.html', body: play},
+    {match: 'index.m3u8', body: master},
+  ]);
+  const jv = await j18.videos.call(jctx, '255513', '255513-1-1');
+  assert.equal(jv[0].url, 'https://2608.xbv2608.com/20261212/V8s75s0I/hls/avc.m3u8');
+  assert.equal(jv[0].format, 'hls');
+  assert.deepEqual(Object.keys(jv[0].headers), ['Referer']);
+
+  const wxts = loadPlugin(path.join(root, 'sources/wxts.js'));
+  const whtml = readResearch('wxts_play_dec.html');
+  const wctx = ctxWith([
+    {match: '/play/id/643994/sid/1/nid/1.html', body: whtml},
+    {match: 'index.m3u8', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\n1080/index.m3u8\n'},
+  ]);
+  const wv = await wxts.videos.call(wctx, '643994-1-1');
+  assert.match(wv[0].url, /\/1080\/index\.m3u8$/);
+  assert.equal(wv[0].format, 'hls');
+});
+
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.11');
+  assert.equal(def.version, '0.2.12');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');

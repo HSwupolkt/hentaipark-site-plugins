@@ -28,6 +28,44 @@ const FEEDS = [
 
 const cache = new Map();
 
+// 播放端只认媒体清单：主清单（#EXT-X-STREAM-INF）会被判为不支持的格式，
+// 所以这里把主清单解析成具体的媒体清单地址；探测失败一律回退原地址。
+async function mediaListOf(app, url, referer) {
+  let text = '';
+  try {
+    text = String(await app.http.text(url, {timeout: 12000, headers: {Referer: referer}}) || '');
+  } catch (_) {
+    return '';
+  }
+  const lines = text.split(/\r?\n/);
+  if (!/^#EXTM3U/.test(String(lines[0] || '').trim())) return '';
+  let pending = null;
+  let best = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXT-X-STREAM-INF:')) {
+      pending = line.slice('#EXT-X-STREAM-INF:'.length);
+      continue;
+    }
+    if (line.startsWith('#') || pending === null) continue;
+    const attr = pending;
+    pending = null;
+    const codecs = (/CODECS="([^"]*)"/i.exec(attr) || [])[1] || '';
+    const bandwidth = Number((/BANDWIDTH=(\d+)/i.exec(attr) || [])[1] || 0);
+    const size = /RESOLUTION=(\d+)x(\d+)/i.exec(attr);
+    const height = size ? Number(size[2]) : 0;
+    const rank = (/avc1/i.test(codecs) ? 2 : (/hvc1|hev1/i.test(codecs) ? 0 : 1)) * 1e15 + height * 1e8 + bandwidth;
+    if (!best || rank > best.rank) best = {rank, line};
+  }
+  if (!best) return '';
+  try {
+    return new URL(best.line, url).href;
+  } catch (_) {
+    return '';
+  }
+}
+
 function absolute(value) {
   const raw = String(value || '').trim().replace(/^`+|`+$/g, '').replace(/&amp;/g, '&');
   if (!raw || /^(?:data:|javascript:|blob:|about:)/i.test(raw)) return '';
@@ -91,7 +129,7 @@ function pickEpisode(list, episodeId, fallbackId) {
 Park.register({
   key: 'yhdm',
   name: '樱花动漫',
-  version: '0.2.8',
+  version: '0.2.9',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -243,12 +281,16 @@ Park.register({
       throw Park.error('UNSUPPORTED', '该作品暂无可播放线路');
     }
     const source = sources.find(row => Number(row.codec) === 1) || sources[0];
-    const url = absolute(source.url);
+    let url = absolute(source.url);
     // 播放地址是 /api/v1/content/playback-playlist?ticket=... 这类无扩展名清单端点，
     // 按扩展名判断会漏掉 format，直连播放器把 m3u8 当普通文件打开就是 y10 Source error。
     const format = /\.m3u8(?:$|[?#])|m3u8\.php|playback-playlist/i.test(url)
       ? 'hls'
       : (/\.mp4(?:$|[?#])/i.test(url) ? 'mp4' : 'hls');
+    if (format === 'hls') {
+      const resolved = await mediaListOf(this, url, BASE + '/');
+      if (resolved) url = resolved;
+    }
     return [{
       url,
       format,

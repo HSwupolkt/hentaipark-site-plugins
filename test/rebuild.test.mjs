@@ -46,7 +46,10 @@ for (const key of keys) {
   assert.equal(def.media && def.media.mode, 'native', key + ' media native');
   assert.equal(def.media.scope, 'session', key + ' media session');
   assert.equal(def.media.domains, undefined, key + ' 不声明固定 CDN domains');
-  if (def.domains.length > 1 && key !== 'asmrone') {
+  // domains 里允许出现固定的视频/图床 CDN，它们不是可切换的页面线路，不参与镜像检查。
+  const cdnHosts = {wxts: ['aoskkzzay.com']};
+  const pageDomains = def.domains.filter(domain => !(cdnHosts[key] || []).includes(domain));
+  if (pageDomains.length > 1 && key !== 'asmrone') {
     assert.ok(def.settings && def.settings.some(setting => setting.key === 'mirror'), key + ' 多域名必须有 mirror 设置');
   }
   if (def.type === 'voice') assert.ok(def.videos || def.voiceResource, key + ' 音声播放入口');
