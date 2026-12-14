@@ -6,6 +6,8 @@
 // 播放页 player_aaaa 直接给 m3u8；媒体可能落在第三方 CDN，必须用 native + session 逐跳授权，
 // 不能声明成 browser（否则会报“媒体浏览器离开了站点声明的地址”）。
 const BASE = 'https://wxts.wuxiants773.com';
+// 网页播放走可直连的主域；wxts 子域常返回 503。
+const APEX = 'https://wuxiants773.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const FEEDS = [
   {key: 'latest', label: '最新', path: ''},
@@ -279,10 +281,52 @@ async function mediaListOf(app, url, referer) {
   }
 }
 
+// 客户端 HLS 解析器遇到点播清单里的 #EXT-X-DISCONTINUITY 会直接判为“不支持的媒体格式”，
+// 这站的清单还混着非 443 端口的 AES-128 密钥（插件只能取 443），所以先改写清单、能内联就内联，
+// 需要密钥时退回应用内网页播放（由站点自己的网页播放器解码）。
+async function prepareHls(app, url, referer) {
+  let text = '';
+  try {
+    text = String(await app.http.text(url, {timeout: 15000, headers: {Referer: referer}}) || '');
+  } catch (_) {
+    return null;
+  }
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!/^#EXTM3U$/i.test(String(lines[0] || ''))) return null;
+  if (lines.some(line => /^#EXT-X-STREAM-INF:/.test(line))) return null;
+  const out = ['#EXTM3U'];
+  let ended = false;
+  for (let i = 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^#EXT-X-DISCONTINUITY/.test(line)) continue;
+    if (/^#EXT-X-(?:MAP|BYTERANGE|GAP|PART|PRELOAD-HINT|I-FRAMES-ONLY):?/.test(line)) return null;
+    if (/^#EXT-X-KEY:/.test(line)) {
+      const method = (/METHOD=([A-Z0-9-]+)/i.exec(line) || [])[1] || '';
+      if (!/^NONE$/i.test(method)) return {web: true};
+      out.push(line);
+      continue;
+    }
+    if (/^#EXT-X-ENDLIST$/i.test(line)) ended = true;
+    if (line.startsWith('#')) {
+      out.push(line);
+      continue;
+    }
+    try {
+      out.push(new URL(line, url).href);
+    } catch (_) {
+      return null;
+    }
+  }
+  if (!ended) return null;
+  const manifest = out.join('\n') + '\n';
+  if (manifest.length > 2 * 1024 * 1024) return null;
+  return {manifest};
+}
+
 Park.register({
   key: 'wxts',
   name: '无限臀山',
-  version: '0.2.12',
+  version: '0.2.13',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -359,9 +403,24 @@ Park.register({
     if (!url || !/^https:\/\//i.test(url)) throw Park.error('UNSUPPORTED', '该视频没有可用的直链播放地址');
     if (/\.html?(?:$|[?#])|\/index\.php\/vod\//i.test(url)) throw Park.error('UNSUPPORTED', '该视频只提供网页播放器，请切换其他线路');
     const format = formatOf(url);
+    const referer = BASE + '/';
     if (format === 'hls') {
-      const resolved = await mediaListOf(this, url, BASE + '/');
+      const resolved = await mediaListOf(this, url, referer);
       if (resolved) url = resolved;
+      const prepared = await prepareHls(this, url, referer);
+      // 清单带非 443 端口的 AES-128 密钥，原生解密走不通，改由应用内网页播放。
+      if (prepared && prepared.web) throw Park.error('UNSUPPORTED', '该集分片使用网页端密钥，已切换网页播放');
+      if (prepared && prepared.manifest) {
+        return [{
+          url,
+          label: '原画',
+          preferred: true,
+          format,
+          // 清单已在插件侧改写：去掉播放器拒绝的 #EXT-X-DISCONTINUITY，分片换成绝对地址。
+          hls: {manifest: prepared.manifest, keys: {}},
+          headers: {Referer: referer},
+        }];
+      }
     }
     return [{
       url,
@@ -369,8 +428,24 @@ Park.register({
       preferred: true,
       ...(format ? {format} : {}),
       // 播放器只接受 referer/origin/accept/accept-language，带 User-Agent 会被判为不允许的请求头。
-      headers: {Referer: BASE + '/'},
+      headers: {Referer: referer},
     }];
+  },
+
+  // 原生无法解密的加密分片，交给应用内网页播放；站点播放页自带 hls.js + 浏览器 MSE。
+  async webVideo(id, episodeId) {
+    const value = String(id || '').trim();
+    const ep = String(episodeId == null ? '' : episodeId);
+    let target = value;
+    if (/^\d+-\d+-\d+$/.test(ep)) target = ep;
+    else if (!/^\d+-\d+-\d+$/.test(value)) target = value + '-1-1';
+    const path = playPath(target);
+    if (!path) throw Park.error('NOT_FOUND', '视频不存在或已下架');
+    return {
+      url: APEX + path,
+      navigationDomains: ['wuxiants773.com'],
+      frameDomains: [],
+    };
   },
 
 });

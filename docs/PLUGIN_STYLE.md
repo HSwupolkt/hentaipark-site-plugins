@@ -143,6 +143,8 @@ PARK_APP=/path/to/HentaiPark npm run audit
   不能只靠扩展名判断，`m3u8.php?s=...` 是常见形态。
 - 不要用 `mode: 'browser'` 播 HLS；WebView 对 HLS 编码支持不完整，正是“HLS 使用了不支持的媒体格式”的根因。
 - 网页播放器只作为 `webVideo()` 回退；直链/ HLS 能取到时优先 `videos()`。
+- 点播清单里带 `#EXT-X-DISCONTINUITY` 时，播放器同样判为“HLS 使用了不支持的媒体格式”。插件侧拉取清单、去掉该标记、把分片换成绝对地址，再通过 `hls: {manifest, keys}` 内联返回；不要指望播放端自己兼容。
+- 分片密钥在非 443 端口（如 `:65`）时插件取不到（HTTP 权限只到 443），`videos()` 抛 `UNSUPPORTED` 由 `webVideo()` 打开站点播放页；只有应用支持 `webVideo` 时才这样做。
 
 ### 3. 播放器 JSON：括号计数，不用惰性正则
 

@@ -304,10 +304,52 @@ async function listOf(app, path) {
   return {items, hasNext: items.length >= 20};
 }
 
+// 客户端 HLS 解析器遇到点播清单里的 #EXT-X-DISCONTINUITY 会直接判为“不支持的媒体格式”，
+// 站点又把不同日期的分片拼进同一清单，所以这里把清单改写成绝对地址、去掉不连续标记后内联给播放器。
+// 带 AES-128 的清单插件侧解不了（密钥常在非 443 端口），返回 {web: true} 交给网页播放。
+async function prepareHls(app, url, referer) {
+  let text = '';
+  try {
+    text = String(await app.http.text(url, {timeout: 15000, headers: {Referer: referer}}) || '');
+  } catch (_) {
+    return null;
+  }
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!/^#EXTM3U$/i.test(String(lines[0] || ''))) return null;
+  if (lines.some(line => /^#EXT-X-STREAM-INF:/.test(line))) return null;
+  const out = ['#EXTM3U'];
+  let ended = false;
+  for (let i = 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^#EXT-X-DISCONTINUITY/.test(line)) continue;
+    if (/^#EXT-X-(?:MAP|BYTERANGE|GAP|PART|PRELOAD-HINT|I-FRAMES-ONLY):?/.test(line)) return null;
+    if (/^#EXT-X-KEY:/.test(line)) {
+      const method = (/METHOD=([A-Z0-9-]+)/i.exec(line) || [])[1] || '';
+      if (!/^NONE$/i.test(method)) return {web: true};
+      out.push(line);
+      continue;
+    }
+    if (/^#EXT-X-ENDLIST$/i.test(line)) ended = true;
+    if (line.startsWith('#')) {
+      out.push(line);
+      continue;
+    }
+    try {
+      out.push(new URL(line, url).href);
+    } catch (_) {
+      return null;
+    }
+  }
+  if (!ended) return null;
+  const manifest = out.join('\n') + '\n';
+  if (manifest.length > 2 * 1024 * 1024) return null;
+  return {manifest};
+}
+
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.11',
+  version: '0.2.12',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -402,9 +444,22 @@ Park.register({
     let url = mediaOf(html);
     if (!url) throw Park.error('UNSUPPORTED', '该集没有可用的直链播放地址');
     const format = formatOf(url);
+    const referer = activeOrigin + BASE_PATH + '/';
     if (format === 'hls') {
-      const resolved = await mediaListOf(this, url, activeOrigin + BASE_PATH + '/');
+      const resolved = await mediaListOf(this, url, referer);
       if (resolved) url = resolved;
+      const prepared = await prepareHls(this, url, referer);
+      if (prepared && prepared.manifest) {
+        return [{
+          url,
+          label: '原画',
+          preferred: true,
+          format,
+          // 清单已在插件侧改写：去掉播放器拒绝的 #EXT-X-DISCONTINUITY，分片换成绝对地址。
+          hls: {manifest: prepared.manifest, keys: {}},
+          headers: {Referer: referer},
+        }];
+      }
     }
     return [{
       url,
@@ -412,7 +467,7 @@ Park.register({
       preferred: true,
       ...(format ? {format} : {}),
       // 播放器只接受 referer/origin/accept/accept-language，带 User-Agent 会被判为不允许的请求头。
-      headers: {Referer: activeOrigin + BASE_PATH + '/'},
+      headers: {Referer: referer},
     }];
   },
 });

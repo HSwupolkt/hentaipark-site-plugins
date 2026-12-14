@@ -246,12 +246,14 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   assert.deepEqual(Object.keys(readDef('wxts').imageHeaders), ['User-Agent']);
 });
 
-test('播放：不声明旧 WebView 网页回退，避免“请更新 Android System WebView”', async () => {
-  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'wxts'];
+test('播放：只有无法原生解密的站点声明网页回退', async () => {
+  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j'];
   for (const key of keys) {
     const def = loadPlugin(path.join(root, 'sources', key + '.js'));
     assert.equal(def.webVideo, undefined, key + ' 不应声明 webVideo');
   }
+  const wxts = loadPlugin(path.join(root, 'sources/wxts.js'));
+  assert.equal(typeof wxts.webVideo, 'function', 'wxts 需要 webVideo 兜底加密分片');
 });
 
 
@@ -260,7 +262,7 @@ test('播放：不声明旧 WebView 网页回退，避免“请更新 Android Sy
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.11');
+  assert.equal(def.version, '0.2.12');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '/vod/type/id/190.html', body: list}]);
@@ -310,7 +312,7 @@ test('主清单：自动解析为媒体清单，避免“HLS 使用了不支持�
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.12');
+  assert.equal(def.version, '0.2.13');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');
@@ -321,6 +323,71 @@ test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async 
   const videos = await def.videos.call(ctx, '643994-1-1');
   assert.ok(videos[0].url.startsWith('https://'));
   assert.equal(videos[0].format, 'hls');
+});
+
+test('18J.TV：分片清单去掉 #EXT-X-DISCONTINUITY 后内联给播放器', async () => {
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:PROGRAM-ID=1,BANDWIDTH=2281000,RESOLUTION=1920x1080\n/20261212/V8s75s0I/hls/index.m3u8\n';
+  const media = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    '#EXT-X-TARGETDURATION:10',
+    '#EXT-X-PLAYLIST-TYPE:VOD',
+    '#EXT-X-MEDIA-SEQUENCE:0',
+    '#EXT-X-KEY:METHOD=NONE',
+    '#EXTINF:3,',
+    '/20261009/RCP0FQBQ/9622kb/hls/a.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXTINF:3,',
+    '/20261212/V8s75s0I/hls/b.ts',
+    '#EXT-X-ENDLIST',
+    '',
+  ].join('\n');
+  const play = '<script>var player_aaaa={"url":"https:\\/\\/2608.xbv2608.com\\/20261212\\/V8s75s0I\\/index.m3u8","encrypt":0}</script>';
+  const ctx = ctxWith([
+    {match: '/vod/play/id/255513/sid/1/nid/1.html', body: play},
+    {match: 'V8s75s0I/hls/index.m3u8', body: media},
+    {match: 'V8s75s0I/index.m3u8', body: master},
+  ]);
+  const list = await def.videos.call(ctx, '255513', '255513-1-1');
+  assert.equal(list[0].url, 'https://2608.xbv2608.com/20261212/V8s75s0I/hls/index.m3u8');
+  assert.equal(list[0].format, 'hls');
+  assert.ok(list[0].hls, '需要内联清单');
+  assert.equal(Object.keys(list[0].hls.keys).length, 0);
+  assert.ok(!list[0].hls.manifest.includes('#EXT-X-DISCONTINUITY'), '去掉播放器拒绝的不连续标记');
+  assert.ok(list[0].hls.manifest.includes('https://2608.xbv2608.com/20261009/RCP0FQBQ/9622kb/hls/a.ts'), '分片换成绝对地址');
+  assert.ok(list[0].hls.manifest.includes('https://2608.xbv2608.com/20261212/V8s75s0I/hls/b.ts'), '分片换成绝对地址');
+  assert.ok(list[0].hls.manifest.trimEnd().endsWith('#EXT-X-ENDLIST'));
+});
+
+test('无限臀山：非 443 密钥改用网页播放', async () => {
+  const def = loadPlugin(path.join(root, 'sources/wxts.js'));
+  const media = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    '#EXT-X-TARGETDURATION:10',
+    '#EXT-X-MEDIA-SEQUENCE:0',
+    '#EXT-X-KEY:METHOD=NONE',
+    '#EXTINF:3,',
+    '/20251208/smAbXQLr/2000kb/hls/a.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXT-X-KEY:METHOD=AES-128,URI="https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/key.key",IV=0x00000000000000000000000000000000',
+    '#EXTINF:3,',
+    '/20251208/smAbXQLr/2000kb/hls/b.ts',
+    '#EXT-X-ENDLIST',
+    '',
+  ].join('\n');
+  const html = readResearch('wxts_play_dec.html');
+  const ctx = ctxWith([
+    {match: '/play/id/643994/sid/1/nid/1.html', body: html},
+    {match: 'smAbXQLr/index.m3u8', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\n2000kb/hls/index.m3u8\n'},
+    {match: '2000kb/hls/index.m3u8', body: media},
+  ]);
+  await assert.rejects(() => def.videos.call(ctx, '643994-1-1'), error => error.code === 'UNSUPPORTED');
+  const web = await def.webVideo.call(ctx, '643994-1-1');
+  assert.equal(web.url, 'https://wuxiants773.com/index.php/vod/play/id/643994/sid/1/nid/1.html');
+  assert.deepEqual([...web.navigationDomains], ['wuxiants773.com']);
+  await assert.rejects(() => def.webVideo.call(ctx, 'abc'), error => error.code === 'NOT_FOUND');
 });
 
 test('ASMR.ONE：语言/媒体形态字段齐全', async () => {
