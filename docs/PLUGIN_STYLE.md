@@ -208,3 +208,4 @@ MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S
 | 无限臀山 | MacCMS + session media | 视频 | 单主域，第三方 CDN 会话授权 |
 
 `test/rebuild.test.mjs` 会逐项检查：IIFE 自包含、`Park.register`、无外部模块、`feeds`/`defaultFeed`、`media native + session`、多域名 `mirror`、类型对应播放入口；新增站点也必须先过这张矩阵。
+- 内联清单在 Flutter ≤0.15.6 的点播路径会被 `__park_refresh` 绕过，见 `docs/CLIENT_COMPAT.md`；不要为绕这个缺陷改站点脚本。
