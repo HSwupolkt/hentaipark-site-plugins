@@ -181,6 +181,8 @@ MacCMS 的 `player_aaaa`、`MacPlayerConfig` 经常嵌套 `vod_data`。`/\{[\s\S
 | 现象 | 根因 | 防回归 |
 | --- | --- | --- |
 | HLS 使用了不支持的媒体格式 | 用 browser 播 HLS，或 `format` 缺失 | `media native + session`；`m3u8.php` 显式 `hls` |
+| `Video player had error y10: Source error` | 清单端点没有扩展名（如 `playback-playlist?ticket=`），`format` 漏声明后按直连打开 | 播放地址一律判定：清单端点显式 `format: 'hls'` |
+| 媒体请求包含不允许的请求头 | `videos()` 的 `headers` 里带了 `User-Agent` | 播放头只放 `Referer`（必要时 `Origin`/`Accept`），其余会被框架拒绝 |
 | 媒体数据无效 | 播放器 JSON 被惰性正则截断 | `objectAfter()` 括号计数 |
 | 媒体浏览器离开声明地址 | `media.domains` 固定了会换的 CDN | 删除固定 `domains`，逐跳 `session` |
 | 网络连接失败 | 镜像选择/Cloudflare/线路不可达 | `mirror` 设置 + 网络错误才换线 + 验证页检测 |
