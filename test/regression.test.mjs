@@ -264,7 +264,7 @@ test('播放：不声明网页回退，播放框只放视频', async () => {
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.14');
+  assert.equal(def.version, '0.2.15');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '/vod/type/id/190.html', body: list}]);
@@ -314,7 +314,7 @@ test('主清单：自动解析为媒体清单，避免“HLS 使用了不支持�
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.15');
+  assert.equal(def.version, '0.2.16');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');
@@ -327,8 +327,9 @@ test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async 
   assert.equal(videos[0].format, 'hls');
 });
 
-test('18J.TV：分片清单去掉 #EXT-X-DISCONTINUITY 后内联给播放器', async () => {
+test('18J.TV：贴片广告块整块剔除，只把正片清单内联给播放器', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  assert.equal(def.version, '0.2.15');
   const master = '#EXTM3U\n#EXT-X-STREAM-INF:PROGRAM-ID=1,BANDWIDTH=2281000,RESOLUTION=1920x1080\n/20261212/V8s75s0I/hls/index.m3u8\n';
   const media = [
     '#EXTM3U',
@@ -338,10 +339,16 @@ test('18J.TV：分片清单去掉 #EXT-X-DISCONTINUITY 后内联给播放器', a
     '#EXT-X-MEDIA-SEQUENCE:0',
     '#EXT-X-KEY:METHOD=NONE',
     '#EXTINF:3,',
-    '/20261009/RCP0FQBQ/9622kb/hls/a.ts',
-    '#EXT-X-DISCONTINUITY',
+    '/20261009/RCP0FQBQ/9622kb/hls/a1.ts',
     '#EXTINF:3,',
-    '/20261212/V8s75s0I/hls/b.ts',
+    '/20261009/RCP0FQBQ/9622kb/hls/a2.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXTINF:10.417,',
+    '/20261212/V8s75s0I/hls/b1.ts',
+    '#EXTINF:10.417,',
+    '/20261212/V8s75s0I/hls/b2.ts',
+    '#EXTINF:1.292,',
+    '/20261212/V8s75s0I/hls/b3.ts',
     '#EXT-X-ENDLIST',
     '',
   ].join('\n');
@@ -355,11 +362,100 @@ test('18J.TV：分片清单去掉 #EXT-X-DISCONTINUITY 后内联给播放器', a
   assert.equal(list[0].url, 'https://2608.xbv2608.com/20261212/V8s75s0I/hls/index.m3u8');
   assert.equal(list[0].format, 'hls');
   assert.ok(list[0].hls, '需要内联清单');
+  const manifest = list[0].hls.manifest;
   assert.equal(Object.keys(list[0].hls.keys).length, 0);
-  assert.ok(!list[0].hls.manifest.includes('#EXT-X-DISCONTINUITY'), '去掉播放器拒绝的不连续标记');
-  assert.ok(list[0].hls.manifest.includes('https://2608.xbv2608.com/20261009/RCP0FQBQ/9622kb/hls/a.ts'), '分片换成绝对地址');
-  assert.ok(list[0].hls.manifest.includes('https://2608.xbv2608.com/20261212/V8s75s0I/hls/b.ts'), '分片换成绝对地址');
-  assert.ok(list[0].hls.manifest.trimEnd().endsWith('#EXT-X-ENDLIST'));
+  assert.ok(!manifest.includes('RCP0FQBQ'), '广告分片不应留在播放清单里，否则播放到广告结束就会失败');
+  assert.ok(!manifest.includes('#EXT-X-DISCONTINUITY'), '去掉播放器拒绝的不连续标记');
+  assert.ok(manifest.includes('#EXT-X-TARGETDURATION:10'), '全局标签必须保留');
+  assert.ok(manifest.includes('https://2608.xbv2608.com/20261212/V8s75s0I/hls/b1.ts'), '分片换成绝对地址');
+  assert.ok(manifest.includes('https://2608.xbv2608.com/20261212/V8s75s0I/hls/b3.ts'), '分片换成绝对地址');
+  assert.equal((manifest.match(/\.ts/g) || []).length, 3, '只保留 3 个正片分片');
+  assert.ok(manifest.trimEnd().endsWith('#EXT-X-ENDLIST'));
+});
+
+test('无限臀山：中段插播广告被剔除，正片两段与密钥保留', async () => {
+  const def = loadPlugin(path.join(root, 'sources/wxts.js'));
+  assert.equal(def.version, '0.2.16');
+  const key = 'AAAAAAAAAAAAAAAAAAAAAA==';
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x704\n2000kb/hls/index.m3u8\n';
+  const media = [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    '#EXT-X-TARGETDURATION:6',
+    '#EXT-X-MEDIA-SEQUENCE:0',
+    '#EXT-X-KEY:METHOD=NONE',
+    '#EXTINF:3,',
+    '/20261119/eklZ2YH9/1000kb/hls/ad1.ts',
+    '#EXTINF:0.64,',
+    '/20261119/eklZ2YH9/1000kb/hls/ad2.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXT-X-KEY:METHOD=AES-128,URI="https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/key.key",IV=0x00000000000000000000000000000000',
+    '#EXTINF:3,',
+    'https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/m1.ts',
+    '#EXTINF:3,',
+    'https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/m2.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXTINF:3,',
+    '/20261119/eklZ2YH9/1000kb/hls/ad3.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXT-X-KEY:METHOD=AES-128,URI="https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/key.key",IV=0x00000000000000000000000000000000',
+    '#EXTINF:3,',
+    'https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/m3.ts',
+    '#EXTINF:3,',
+    'https://tsbfask.com:65/20251208/smAbXQLr/2000kb/hls/m4.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXTINF:2.32,',
+    '/20261119/eklZ2YH9/1000kb/hls/ad4.ts',
+    '#EXT-X-ENDLIST',
+    '',
+  ].join('\n');
+  const html = readResearch('wxts_play_dec.html');
+  const ctx = ctxWith([
+    {match: '/play/id/643994/sid/1/nid/1.html', body: html},
+    {match: 'smAbXQLr/index.m3u8', body: master},
+    {match: '2000kb/hls/index.m3u8', body: media},
+    {match: '2000kb/hls/key.key', body: key},
+  ]);
+  const list = await def.videos.call(ctx, '643994-1-1');
+  const manifest = list[0].hls && list[0].hls.manifest;
+  assert.ok(manifest, '需要内联清单');
+  assert.ok(!manifest.includes('eklZ2YH9'), '广告分片（含结尾贴片）都不应进入播放清单');
+  assert.ok(!manifest.includes('#EXT-X-DISCONTINUITY'));
+  assert.ok(manifest.includes('https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/m1.ts'), '非 443 分片换成同域 443 镜像');
+  assert.ok(manifest.includes('https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/m2.ts'));
+  assert.ok(manifest.includes('https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/m3.ts'), '第二段正片也要保留');
+  assert.ok(manifest.includes('https://aoskkzzay.com/20251208/smAbXQLr/2000kb/hls/m4.ts'));
+  assert.equal((manifest.match(/\.ts/g) || []).length, 4, '只保留 4 个正片分片');
+  assert.equal(Object.keys(list[0].hls.keys).length, 1, '密钥随清单一起下发');
+  assert.ok(manifest.trimEnd().endsWith('#EXT-X-ENDLIST'), '结尾广告块被丢弃后 ENDLIST 仍要保留');
+});
+
+test('清单全是同源分段时不误删、只去掉不连续标记', async () => {
+  const def = loadPlugin(path.join(root, 'sources/18j.js'));
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n/20261212/V8s75s0I/index.m3u8\n';
+  const media = [
+    '#EXTM3U',
+    '#EXT-X-TARGETDURATION:10',
+    '#EXTINF:10,',
+    '/20261212/V8s75s0I/hls/s1.ts',
+    '#EXT-X-DISCONTINUITY',
+    '#EXTINF:10,',
+    '/20261212/V8s75s0I/hls/s2.ts',
+    '#EXT-X-ENDLIST',
+    '',
+  ].join('\n');
+  const play = '<script>var player_aaaa={"url":"https:\\/\\/2608.xbv2608.com\\/20261212\\/V8s75s0I\\/index.m3u8","encrypt":0}</script>';
+  const ctx = ctxWith([
+    {match: '/vod/play/id/255513/sid/1/nid/1.html', body: play},
+    {match: 'V8s75s0I/index.m3u8', body: master},
+    {match: 'V8s75s0I/hls/index.m3u8', body: media},
+  ]);
+  const list = await def.videos.call(ctx, '255513', '255513-1-1');
+  const manifest = list[0].hls.manifest;
+  assert.ok(manifest.includes('/20261212/V8s75s0I/hls/s1.ts'));
+  assert.ok(manifest.includes('/20261212/V8s75s0I/hls/s2.ts'));
+  assert.equal((manifest.match(/\.ts/g) || []).length, 2);
+  assert.ok(!manifest.includes('#EXT-X-DISCONTINUITY'));
 });
 
 test('清单抓取：先不带 Referer，被拒后再带 Referer 重试', async () => {

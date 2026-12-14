@@ -336,18 +336,77 @@ function mirrorAddress(absolute, base) {
   }
   return absolute;
 }
+// 站点会把别的片源（贴片广告）用 #EXT-X-DISCONTINUITY 插进正片清单。客户端不认这个标签，
+// 但单纯删标签会留下分辨率/采样率突变、时间戳回跳的拼接流，播到广告结束就报“媒体播放失败”。
+// 所以按块切开，用分片路径前两段（日期/片名目录）作签名，整块丢掉与正片不同源的广告块。
+function signatureOf(uris, base) {
+  const counts = new Map();
+  for (const raw of uris) {
+    let absolute = null;
+    try { absolute = new URL(raw, base); } catch (_) { continue; }
+    const signature = absolute.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
+    counts.set(signature, (counts.get(signature) || 0) + 1);
+  }
+  let best = '';
+  let bestCount = 0;
+  for (const [signature, count] of counts) {
+    if (count > bestCount) { best = signature; bestCount = count; }
+  }
+  return best;
+}
+function adFreeBlocks(lines, base) {
+  const blocks = [{uris: [], duration: 0}];
+  for (const line of lines) {
+    if (/^#EXT-X-DISCONTINUITY/.test(line)) {
+      blocks.push({uris: [], duration: 0});
+      continue;
+    }
+    const block = blocks[blocks.length - 1];
+    if (line.startsWith('#')) {
+      const hit = /^#EXTINF:([\d.]+)/.exec(line);
+      if (hit) block.duration += Number(hit[1]) || 0;
+      continue;
+    }
+    block.uris.push(line);
+  }
+  if (blocks.length < 2) return null;
+  const signatures = blocks.map(block => signatureOf(block.uris, base));
+  const totals = new Map();
+  blocks.forEach((block, index) => {
+    totals.set(signatures[index], (totals.get(signatures[index]) || 0) + block.duration);
+  });
+  let program = '';
+  let longest = -1;
+  for (const [signature, total] of totals) {
+    if (total > longest) { program = signature; longest = total; }
+  }
+  const keep = new Set();
+  let all = 0;
+  let kept = 0;
+  blocks.forEach((block, index) => {
+    all += block.duration;
+    if (signatures[index] === program) { keep.add(index); kept += block.duration; }
+  });
+  // 目录结构不是“日期/片名”这种可判定形态时不猜，保持只删标签的旧行为。
+  if (!keep.size || kept < all * 0.5) return null;
+  return keep;
+}
 async function prepareHls(app, url, referer) {
   const text = await fetchText(app, url, referer);
   if (!text) return null;
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (!/^#EXTM3U$/i.test(String(lines[0] || ''))) return null;
   if (lines.some(line => /^#EXT-X-STREAM-INF:/.test(line))) return null;
+  const body = lines.slice(1);
+  const keep = adFreeBlocks(body, url);
   const out = ['#EXTM3U'];
   const keys = {};
   let ended = false;
-  for (let i = 1; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (/^#EXT-X-DISCONTINUITY/.test(line)) continue;
+  let block = 0;
+  for (const line of body) {
+    if (/^#EXT-X-DISCONTINUITY/.test(line)) { block += 1; continue; }
+    // 广告块整块丢弃，但版本、目标时长、清单类型这类全局标签要留下。
+    if (keep && !keep.has(block) && !/^#EXT-X-(?:VERSION|TARGETDURATION|PLAYLIST-TYPE|MEDIA-SEQUENCE|DISCONTINUITY-SEQUENCE|INDEPENDENT-SEGMENTS|START|ENDLIST)(?::|$)/.test(line)) continue;
     if (/^#EXT-X-(?:MAP|BYTERANGE|GAP|PART|PRELOAD-HINT|I-FRAMES-ONLY):?/.test(line)) return null;
     if (/^#EXT-X-KEY:/.test(line)) {
       const method = (/METHOD=([A-Z0-9-]+)/i.exec(line) || [])[1] || '';
@@ -414,7 +473,7 @@ function variantCandidates(url) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.14',
+  version: '0.2.15',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
