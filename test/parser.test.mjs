@@ -110,56 +110,8 @@ test('无限臀山 列表/详情/播放', async () => {
   assert.ok(videos[0].url.startsWith('https://'));
 });
 
-  const play = `<script>var player_aaaa={"url":"https://cdn.example.com/hd.m3u8","encrypt":0}</script>`;
-  const ctx = ctxWith([
-    {match: '/vodtype/guochan.html', body: readResearch('hd_dom.html')},
-    {match: '/voddetail14460.html', body: readResearch('hd_detail.html')},
-    {match: '/vodplay/14460-1-1.html', body: play},
-    {match: '/', body: readResearch('hd_dom.html')},
-  ]);
-  const page = await def.feed.call(ctx, 'cn', {page: 1});
-  assert.ok(page.items.length > 0);
-  const data = await def.detail.call(ctx, '14460');
-  assert.ok(data.title.length > 0);
-  const videos = await def.videos.call(ctx, '14460', data.chapters ? data.chapters[0].id : '_');
-  assert.equal(videos[0].url, 'https://cdn.example.com/hd.m3u8');
-});
 
-  const video = {shortUUID: 'abc123', uuid: '8f3a2c4e-1b2d-4a5f-9c6e-7d8e9f0a1b2c', name: '测试视频', thumbnailPath: '/static/thumb.jpg', duration: 125, description: '简介', tags: ['标签'], streamingPlaylists: [{playlistUrl: 'https://cdn.example.com/master.m3u8'}]};
-  const ctx = ctxWith([
-    {match: '/api/v1/videos?', body: JSON.stringify({total: 1, data: [video]})},
-    {match: '/api/v1/videos/abc123', body: JSON.stringify(video)},
-  ]);
-  const page = await def.feed.call(ctx, 'latest', {page: 1});
-  assert.equal(page.items.length, 1);
-  assert.equal(page.items[0].id, 'abc123');
-  const detail = await def.detail.call(ctx, 'abc123');
-  assert.equal(detail.title, '测试视频');
-  const videos = await def.videos.call(ctx, 'abc123');
-  assert.equal(videos[0].format, 'hls');
-});
 
-  const home = `<script>loading({"config":{"image":"https://img.example.com"},"archives":{"data":[{"id":102289,"name":"28-2L-2E-2K-23-1D-1J-1J-1G-10-14AK-C33-C2V-ME9-C4I-KH9-T98-C2N-C36-KMT-OIB-C3B-17MI-C6H-C7J-C5P-C68-V90-1051-C37-M97-14EF-TJQ-N04-1VO1-PJE-QTL-C3F-TOV-15R2-TNE-C3A-ME9-C3A-C3E-C3B-816-14AK-C26-C38-C5S-C7D-13ET-15N2-MU6-TQ0","src":"/20261106/a.jpg"}]}});</script>`;
-  const ctx = ctxWith([
-    {match: '/type/1.html', body: home},
-  ]);
-  const page = await def.feed.call(ctx, 'cn', {page: 1});
-  assert.equal(page.items.length, 1);
-  assert.equal(page.items[0].cover, 'https://img.example.com/20261106/a.jpg');
-  assert.ok(page.items[0].title.length > 5);
-  const data = await def.detail.call(ctx, '102289');
-  assert.ok(data.title.length > 5);
-  const videos = await def.videos.call(ctx, '102289');
-  assert.ok(videos[0].url.startsWith('https://'));
-  assert.equal(videos[0].format, 'hls');
-
-  const alternate = '<script src="/js/loading.min.js"></script><style>html,body{height:100%}</style>' +
-    home.replace('loading({', 'window.loading = {').replace('});</script>', '};</script>');
-  const altCtx = ctxWith([{match: '/type/1.html', body: alternate}]);
-  const altPage = await def.feed.call(altCtx, 'cn', {page: 1});
-  assert.equal(altPage.items.length, 1);
-  assert.equal(altPage.items[0].id, '102289');
-});
 
 let failed = 0;
 for (const {name, fn} of tests) {

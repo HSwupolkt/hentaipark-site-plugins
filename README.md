@@ -60,15 +60,6 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 <td width="138" nowrap>成人视频</td>
 <td><code>https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/&#8203;main/&#8203;sources/&#8203;wxts.js</code></td>
 </tr>
-<tr>
-<td width="138" nowrap>成人视频</td>
-</tr>
-<tr>
-<td width="138" nowrap>成人视频</td>
-</tr>
-<tr>
-<td width="138" nowrap>成人视频</td>
-</tr>
 </tbody>
 </table>
 
@@ -88,7 +79,7 @@ https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/m
 │   ├── 1anime.js
 │   ├── 18j.js
 │   ├── hjw01.js
-│   ├── wxts.js
+│   └── wxts.js
 ├── templates/maccms/   # MacCMS 共用线路模板
 ├── tools/              # 索引生成、线路同步、真实审计
 └── test/               # 离线回归、布局与发布校验

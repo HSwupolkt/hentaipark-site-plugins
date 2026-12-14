@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01', 'wxts'];
 const pattern = {
   yeshe: 'MacCMS +  mirror-core',
   asmrone: ' API adapter',
@@ -53,4 +54,4 @@ for (const key of keys) {
   if (def.type === 'video') assert.ok(def.videos || def.webVideo, key + ' 视频播放入口');
   assert.ok(pattern[key], key + ' 需要记录采用的实现模式');
 }
-console.log('PASS 11 个站点均为自包含单文件，并符合各自的实现模式矩阵');
+console.log('PASS 8 个站点均为自包含单文件，并符合各自的实现模式矩阵');

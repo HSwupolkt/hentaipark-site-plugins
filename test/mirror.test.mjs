@@ -86,5 +86,4 @@ const avFixed = mirrorContext({mirror: 'https://avbebe.com'});
 await assert.rejects(() => avbebe.feed.call(Object.assign(avFixed, avbebe), 'new', {page: 1}), /network|网络|站点/);
 assert.ok(avFixed.seen.every(url => url.startsWith('https://avbebe.com')), 'AVBEBE 固定线路不切换到主域');
 
-
 console.log('PASS 多域名站点统一使用 auto/固定线路、默认优先、网络错误换线与设置变更清理');

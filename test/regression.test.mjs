@@ -62,14 +62,15 @@ function readResearch(name) {
 const tests = [];
 function test(name, fn) { tests.push({name, fn}); }
 
-test('索引：11 个站点、名称与软件域完整', async () => {
+test('索引：8 个站点、名称与软件域完整', async () => {
   const index = JSON.parse(fs.readFileSync(path.join(root, 'index.json'), 'utf8'));
   const expected = {
     yeshe: ['夜社', '成人视频'], asmrone: ['ASMR.ONE', '音声'], avbebe: ['AVBEBE', 'JAV'],
     yhdm: ['樱花动漫', '里番'], '1anime': ['第一动漫', '里番'],
     '18j': ['18J.TV', '成人视频'], hjw01: ['海角网', '吃瓜'],
+    wxts: ['无限臀山', '成人视频'],
   };
-  assert.equal(index.sources.length, 11);
+  assert.equal(index.sources.length, 8);
   for (const source of index.sources) {
     assert.deepEqual([source.name, source.appDomain], expected[source.key], source.key);
     assert.match(source.url, new RegExp(`/sources/${source.key}\\.js$`));
@@ -154,24 +155,6 @@ test('海角网：旧线路 JS 跳转后自动跟随到新域名', async () => {
   assert.ok(ctx.seen.some(row => row.url.includes('www.zduyxlivs.cc')));
 });
 
-  assert.equal(def.version, '0.2.9');
-  assert.equal(def.media.mode, 'native');
-  assert.equal(def.media.origin, 'https://hd.huaduys.org');
-  const list = readResearch('hd_dom.html');
-  const listCtx = ctxWith([{match: 'hd.huaduys.org/', body: list}]);
-  const page = await def.feed.call(listCtx, 'latest', {page: 1});
-  assert.ok(page.items.length > 10);
-  assert.ok(page.items[0].cover.startsWith('https://'));
-  const catCtx = ctxWith([{match: '/vodshow/zhongziwuma-----------.html', body: list}]);
-  const cat = await def.feed.call(catCtx, 'cnsub', {page: 1});
-  assert.ok(cat.items.length > 10);
-  assert.equal(catCtx.seen[0].url, 'https://hd.huaduys.org/vodshow/zhongziwuma-----------.html');
-  const play = `<script>window.MacPlayerConfig = {"url":"https:\\/\\/cdn.example.com\\/hd.m3u8","encrypt":0};</script>`;
-  const ctx = ctxWith([{match: '/vodplay/14460-1-1.html', body: play}]);
-  const videos = await def.videos.call(ctx, '14460', '14460-1-1');
-  assert.equal(videos[0].url, 'https://cdn.example.com/hd.m3u8');
-  assert.equal(videos[0].format, 'hls');
-});
 
 
 test('HTTP 403/410：不再把原始状态码裸抛给界面', async () => {
@@ -237,6 +220,7 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
   const avbebe = readDef('avbebe');
   assert.equal(avbebe.imageNetwork, undefined);
   assert.match(avbebe.imageHeaders.Referer, /^https:\/\//);
+  for (const key of ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01']) {
     const def = readDef(key);
     assert.equal(def.imageNetwork, undefined, key + ' 不应保留浏览器封面回退');
     assert.deepEqual(Object.keys(def.imageHeaders).sort(), ['Referer', 'User-Agent'].sort(), key + ' 图片请求头只保留 Referer/UA');
@@ -246,41 +230,16 @@ test('封面：全部原生加载，使用稳定站点 Referer 并跳过占位�
 });
 
 test('播放：不声明旧 WebView 网页回退，避免“请更新 Android System WebView”', async () => {
+  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01', 'wxts'];
   for (const key of keys) {
     const def = loadPlugin(path.join(root, 'sources', key + '.js'));
     assert.equal(def.webVideo, undefined, key + ' 不应声明 webVideo');
   }
 });
 
-  assert.equal(def.version, '0.2.9');
-  assert.equal(def.media.mode, 'native');
-  assert.equal(same(def.feeds.map(feed => feed.label)), same(['最近更新', '热门', '最多观看']));
-  const urls = [];
-  const data = {total: 1, data: [{shortUUID: 'abcdef12', name: '测试', duration: 120, thumbnailPath: '/lazy-static/thumb.jpg', streamingPlaylists: [{playlistUrl: '/lazy-static/master.m3u8'}]}]};
-  const ctx = ctxWith([{match: '/api/v1/videos?', body: JSON.stringify(data)}, {match: '/api/v1/videos/abcdef12', body: JSON.stringify(data.data[0])}]);
-  const old = ctx.http.json;
-  ctx.http.json = async (url, options) => { urls.push(url); return await old(url, options); };
-  const page = await def.feed.call(ctx, 'latest', {page: 1});
-  assert.equal(page.items[0].mediaKind, 'video');
-  assert.match(urls[0], /sort=-publishedAt/);
-  const detail = await def.detail.call(ctx, 'abcdef12');
-  assert.equal(detail.singleChapterId, '_');
-  const videos = await def.videos.call(ctx, 'abcdef12');
-  assert.equal(videos[0].format, 'hls');
-});
 
-  assert.equal(def.version, '0.2.10');
-  assert.equal(def.media.mode, 'native');
-  const store = new Map();
-  const ctx = ctxWith([{match: '/play/102289.html', body: html}]);
-  ctx.store.get = (key, fallback) => store.has(key) ? store.get(key) : fallback;
-  const detail = await def.detail.call(ctx, '102289');
-  assert.ok(detail.title.startsWith('HUNTC-330'));
-  assert.equal(detail.cover, 'https://img.example.com/cover.jpg');
-  const videos = await def.videos.call(ctx, '102289');
-  assert.ok(videos[0].url.startsWith('https://'));
-  assert.equal(videos[0].format, 'hls');
-});
+
+
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
@@ -343,7 +302,8 @@ test('ASMR.ONE：语言/媒体形态字段齐全', async () => {
   assert.equal(page.items[4].voiceMediaForm, 'mixed');
 });
 
-test('全部 11 站点：视频媒体统一 native + session，不声明固定 CDN 域', async () => {
+test('全部 8 站点：视频媒体统一 native + session，不声明固定 CDN 域', async () => {
+  const keys = ['yeshe', 'asmrone', 'avbebe', 'yhdm', '1anime', '18j', 'hjw01', 'wxts'];
   for (const key of keys) {
     const def = loadPlugin(path.join(root, 'sources', key + '.js'));
     assert.ok(def.media, key + ' 需要媒体权限声明');
@@ -358,9 +318,6 @@ test('全部 11 站点：视频媒体统一 native + session，不声明固定 C
   assert.match(oneanime, /objectAfter\(html, 'player_aaaa'\)/);
   assert.ok(!/var\\s\+player_aaaa\\s\*=\\s\*\\(\\{\[\\s\\S\]\*\?\\}\\)/.test(oneanime));
   assert.match(fs.readFileSync(path.join(root, 'sources/yeshe.js'), 'utf8'), /formatOf\(url\)/);
-    const source = fs.readFileSync(path.join(root, 'sources', key + '.js'), 'utf8');
-    assert.ok(!/media: \{mode: 'browser'/.test(source), key + ' 不应使用 browser 媒体');
-  }
 });
 
 test('18J.TV：活动线路、加密播放配置与网页地址拒绝', async () => {
@@ -406,18 +363,7 @@ test('ASMR.ONE：API 验证失败时打开网页而不是接口 JSON', async () 
   });
 });
 
-  const ctx = {
-    store: {get() { return ''; }, set() {}},
-    http: {
-      async text() { return '<html><head><title>站点维护中</title></head><body>请稍后再试</body></html>'; },
-    },
-  };
-  await assert.rejects(def.feed.call(ctx, 'home', {page: 1}), error => {
-    assert.notEqual(error.message, '页面数据解析失败');
-    assert.equal(error.code, 'UNSUPPORTED');
-    return true;
-  });
-});
+
 
 test('夜社：真实首页 100+ 条目均能解析出封面和活动线路链接', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));

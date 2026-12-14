@@ -113,33 +113,6 @@
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/wxts.js",
       "appDomain": "成人视频"
-    },
-    {
-      "version": "0.2.9",
-      "minAppVersion": "0.13.3",
-      "type": "video",
-      "category": "adult",
-      "sha256": "a9fc3ee57ca85c6e7abcb11fb6b4aba5b4cd97c3dc4ed0a4aaf65ee58ee1c3e1",
-      "apiVersion": 2,
-      "appDomain": "成人视频"
-    },
-    {
-      "version": "0.2.9",
-      "minAppVersion": "0.13.3",
-      "type": "video",
-      "category": "adult",
-      "sha256": "78d30dea542f73af5fb54e22af80371daaf8b1f1430f56ada19924a1e91a4b66",
-      "apiVersion": 2,
-      "appDomain": "成人视频"
-    },
-    {
-      "version": "0.2.10",
-      "minAppVersion": "0.13.3",
-      "type": "video",
-      "category": "adult",
-      "sha256": "fed00abe244d4bff1b12d5daf1abcf05bb1ef8e8982689a4011199890fa0556b",
-      "apiVersion": 2,
-      "appDomain": "成人视频"
     }
   ]
 }
