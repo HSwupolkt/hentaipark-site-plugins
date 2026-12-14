@@ -10,6 +10,7 @@
 - 夜社封面域 `vods3.ejhx7q0rrrnhamudki.com`、`pic3.yzzyimg.online` 曾出现 503（`upstream connect error`），并可能间歇复现，插件已将这两个域的封面经 `wsrv.nl` 图片代理输出；`p.lzp261211.com` 等可用图床仍保持直链。
 - `hjw01` 首页使用 `accept.ilcocphg.cc`，列表 19 条、热门/分类 14–30 条，封面均能解析；封面由 `imageDecrypt` 解密。
 - 云主机出口受限或上游不可用：`yhdm`（503）、`asmrone`（503）。这些站点插件仍保留真实解析与线路切换；404/410/403/429/466 不再把原始状态码直接抛给界面，403/466 走站点验证页。
+- 当前收录 8 个站点。
 
 ## 说明
 
