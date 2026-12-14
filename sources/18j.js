@@ -95,7 +95,7 @@ function cardOf(box, link) {
     title,
     subtitle: textOf(box.querySelector('.pic-tag-b, .duration, .video-tag')),
     cover: imageOf(box),
-    coverAspect: 1.33,
+    coverAspect: 16 / 9,
     mediaKind: 'video',
     url: activeOrigin + BASE_PATH + '/index.php/vod/detail/id/' + id + '.html',
   };
@@ -270,7 +270,7 @@ async function listOf(app, path) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.8',
+  version: '0.2.9',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -344,7 +344,7 @@ Park.register({
       title,
       subtitle: chapters.length > 1 ? chapters.length + ' 集' : '18J.TV',
       cover: coverImg ? imageOf(coverImg.parentElement || coverImg) : (ogImage ? imageUrl(ogImage.getAttribute('content')) : ''),
-      coverAspect: 1.33,
+      coverAspect: 16 / 9,
       mediaKind: 'video',
       language: 'zh',
       description: desc ? String(desc.getAttribute('content') || textOf(desc)).trim() : '',

@@ -33,13 +33,13 @@
     {
       "key": "avbebe",
       "name": "AVBEBE",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "jav",
       "description": "中文 AV 视频站，支持原站分类、搜索与直链/网页播放",
       "file": "sources/avbebe.js",
-      "sha256": "7f79ba811239170ddc98ce0596c149d37b3ddb550dbc597f56872018263e8bf8",
+      "sha256": "05e6c57d7aa4ae2846c1d214082110241bc3672bcc2807fe835ed27b4e9a6583",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/avbebe.js",
       "appDomain": "JAV"
@@ -75,13 +75,13 @@
     {
       "key": "18j",
       "name": "18J.TV",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "18J.TV：国产、日韩、欧美、伦理、成人动漫与吃瓜分类，支持搜索、选集和原生 HLS 播放",
       "file": "sources/18j.js",
-      "sha256": "a3bce0706d6e2eeb77511a5c59d007161355220d840e92faa00e892ae820efa2",
+      "sha256": "4bcb50125b1bc958edafe6a91ac9cc2651b5944379e86370144065c8e4fedd14",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/18j.js",
       "appDomain": "成人视频"

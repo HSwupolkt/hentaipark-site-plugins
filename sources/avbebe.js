@@ -189,6 +189,21 @@ function pickCover(doc, host) {
   return imageOf(img, host);
 }
 
+function aspectOf(node, fallback) {
+  if (!node) return fallback;
+  const width = Number(node.getAttribute('width'));
+  const height = Number(node.getAttribute('height'));
+  return width > 0 && height > 0 ? width / height : fallback;
+}
+
+function coverAspectOf(doc, fallback) {
+  const widthNode = doc.querySelector('meta[property="og:image:width"]');
+  const heightNode = doc.querySelector('meta[property="og:image:height"]');
+  const width = Number(widthNode ? widthNode.getAttribute('content') : 0);
+  const height = Number(heightNode ? heightNode.getAttribute('content') : 0);
+  return width > 0 && height > 0 ? width / height : fallback;
+}
+
 function pickTags(doc) {
   const out = [];
   for (const node of doc.querySelectorAll('.jeg_post_tags a, .jeg_meta_tags a')) {
@@ -206,6 +221,7 @@ function listItem(article, host) {
   const id = idOf(href);
   if (!id) return null;
   const cover = imageOf(article, host);
+  const coverAspect = aspectOf(article.querySelector('img.wp-post-image, .jeg_thumb img, img'), 1.4);
   const date = dateOf(Park.html.text(article.querySelector('.jeg_meta_date')));
   const category = Park.html.text(article.querySelector('.jeg_post_category'));
   return {
@@ -213,7 +229,7 @@ function listItem(article, host) {
     title: Park.html.text(link) || id,
     subtitle: [date, category].filter(Boolean).join(' · '),
     cover: cover || '',
-    coverAspect: 16 / 9,
+    coverAspect,
     mediaKind: 'video',
     url: workUrl(id),
     uploaded: date,
@@ -370,7 +386,7 @@ function categoryUrl(key, page) {
 Park.register({
   key: 'avbebe',
   name: 'AVBEBE',
-  version: '0.1.11',
+  version: '0.1.12',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -467,6 +483,7 @@ Park.register({
     cache.set(String(id), {time: Date.now(), episodes, host});
     while (cache.size > LIMIT) cache.delete(cache.keys().next().value);
     const cover = pickCover(doc, host);
+    const coverAspect = coverAspectOf(doc, 0.75);
     const tags = pickTags(doc);
     const category = Park.html.text(doc.querySelector('h1 ~ .jeg_meta_category a, .jeg_post_category a, .jeg_meta_category a'));
     const summary = doc.querySelector('meta[name="description"]');
@@ -478,7 +495,7 @@ Park.register({
       title,
       subtitle: [category, date].filter(Boolean).join(' · '),
       cover,
-      coverAspect: 16 / 9,
+      coverAspect,
       mediaKind: 'video',
       url: workUrl(id),
       uploaded: date,

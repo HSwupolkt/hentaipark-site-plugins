@@ -70,12 +70,29 @@ test('18J 列表/详情/播放', async () => {
   assert.ok(page.items.length > 0);
   assert.equal(page.items[0].id, '255513');
   assert.equal(page.items[0].cover, 'https://pp2.xbp261111.top/a.jpg');
+  assert.equal(page.items[0].coverAspect, 16 / 9);
   const data = await def.detail.call(ctx, '255513');
   assert.equal(data.title, '测试剧集');
+  assert.equal(data.coverAspect, 16 / 9);
   assert.equal(data.chapters.length, 2);
   const videos = await def.videos.call(ctx, '255513', data.chapters[0].id);
   assert.equal(videos[0].url, 'https://cdn.example.com/a.m3u8');
   assert.equal(videos[0].format, 'hls');
+});
+
+test('AVBEBE 封面比例跟随真实图片尺寸', async () => {
+  const def = loadPlugin(path.join(root, 'sources/avbebe.js'));
+  const list = '<main><article class="jeg_post"><div class="jeg_thumb"><a href="https://avbebe.org/archives/370783"><img class="wp-post-image" width="350" height="250" src="https://avbebe.com/wp-content/uploads/2026/12/cover-350x250.webp"></a></div><h3 class="jeg_post_title"><a href="https://avbebe.org/archives/370783">测试封面</a></h3></article></main>';
+  const detail = '<html><head><meta property="og:image" content="https://avbebe.com/wp-content/uploads/2026/12/cover.webp"><meta property="og:image:width" content="566"><meta property="og:image:height" content="800"></head><body><h1 class="jeg_post_title">测试封面</h1></body></html>';
+  const ctx = ctxWith([
+    {match: '/archives/370783', body: detail},
+    {match: '/archives/category/new', body: list},
+  ]);
+  ctx.fetch = (path, params) => def.fetch.call(ctx, path, params);
+  const page = await def.feed.call(ctx, 'new', {});
+  assert.equal(page.items[0].coverAspect, 350 / 250);
+  const data = await def.detail.call(ctx, '370783');
+  assert.equal(data.coverAspect, 566 / 800);
 });
 
 test('海角网 列表/详情/图文', async () => {
