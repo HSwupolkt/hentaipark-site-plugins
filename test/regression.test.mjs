@@ -264,7 +264,7 @@ test('播放：不声明网页回退，播放框只放视频', async () => {
 
 test('18J.TV：真实列表、嵌套 player_aaaa 与原生 HLS', async () => {
   const def = loadPlugin(path.join(root, 'sources/18j.js'));
-  assert.equal(def.version, '0.2.13');
+  assert.equal(def.version, '0.2.14');
   assert.equal(def.media.mode, 'native');
   const list = readResearch('18j_dom.html');
   const listCtx = ctxWith([{match: '/vod/type/id/190.html', body: list}]);
@@ -314,7 +314,7 @@ test('主清单：自动解析为媒体清单，避免“HLS 使用了不支持�
 
 test('无限臀山：真实播放页解包、第三方 CDN 原生播放', async () => {
   const def = loadPlugin(path.join(root, 'sources/wxts.js'));
-  assert.equal(def.version, '0.2.14');
+  assert.equal(def.version, '0.2.15');
   assert.equal(def.media.mode, 'native');
   assert.equal(def.media.domains, undefined);
   const html = readResearch('wxts_play_dec.html');

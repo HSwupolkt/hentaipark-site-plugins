@@ -201,12 +201,7 @@ function formatOf(url) {
 // 播放端只认媒体清单：主清单（#EXT-X-STREAM-INF）会被判为不支持的格式，
 // 所以这里把主清单解析成具体的媒体清单地址；探测失败一律回退原地址。
 async function mediaListOf(app, url, referer) {
-  let text = '';
-  try {
-    text = String(await app.http.text(url, {timeout: 12000, headers: {Referer: referer}}) || '');
-  } catch (_) {
-    return '';
-  }
+  const text = await fetchText(app, url, referer);
   const lines = text.split(/\r?\n/);
   if (!/^#EXTM3U/.test(String(lines[0] || '').trim())) return '';
   let pending = null;
@@ -308,23 +303,27 @@ async function listOf(app, path) {
 // “HLS 使用了不支持的媒体格式”，主清单（#EXT-X-STREAM-INF）更是直接拒绝。站点又常把不同日期的
 // 分片拼进同一份清单，密钥还挂在非 443 端口（应用只放行 443）。所以这里在插件侧把清单重写成
 // 绝对地址、去掉不连续标记，并把 443 上取得到的密钥随清单一起交给播放器。
+// 先不带 Referer 取一次：浏览器传输不允许自定义 Referer，带上会被直接拒绝；
+// 取不到再带 Referer（部分 CDN 只在有来源时放行）。
 async function fetchText(app, url, referer) {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  const attempts = [{}, {Referer: referer}];
+  for (const headers of attempts) {
     try {
-      const text = String(await app.http.text(url, {timeout: 20000, headers: {Referer: referer}}) || '');
+      const text = String(await app.http.text(url, {timeout: 20000, headers}) || '');
       if (text) return text;
     } catch (_) {}
   }
   return '';
 }
 async function fetchKey(app, url, referer) {
-  try {
-    const res = await app.http.request({url, timeout: 15000, responseType: 'base64', headers: {Referer: referer}});
-    const body = String((res && res.body) || '').replace(/\s+/g, '');
-    return /^[A-Za-z0-9+/]{22}==$/.test(body) ? body : '';
-  } catch (_) {
-    return '';
+  for (const headers of [{}, {Referer: referer}]) {
+    try {
+      const res = await app.http.request({url, timeout: 15000, responseType: 'base64', headers});
+      const body = String((res && res.body) || '').replace(/\s+/g, '');
+      if (/^[A-Za-z0-9+/]{22}==$/.test(body)) return body;
+    } catch (_) {}
   }
+  return '';
 }
 // 分片和密钥常被塞到非 443 端口；应用只放行 443，这里换成清单同域名的 443 同路径镜像。
 function mirrorAddress(absolute, base) {
@@ -415,7 +414,7 @@ function variantCandidates(url) {
 Park.register({
   key: '18j',
   name: '18J.TV',
-  version: '0.2.13',
+  version: '0.2.14',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -526,6 +525,10 @@ Park.register({
           }
           if (!resolved && candidate.endsWith('/hls/index.m3u8')) url = candidate;
         }
+      }
+      if (!prepared && typeof this.log === 'function') {
+        // 抓不到/改不了清单时记一条诊断，应用日志里能看出是插件侧取数失败还是播放端问题。
+        this.log({code: 'PARSE', reason: 'hls_manifest_unavailable', action: 'return_plain_url'});
       }
       if (prepared && prepared.manifest) {
         return [{

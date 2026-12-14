@@ -146,6 +146,7 @@ PARK_APP=/path/to/HentaiPark npm run audit
 - 点播清单里带 `#EXT-X-DISCONTINUITY` 时，播放器同样判为“HLS 使用了不支持的媒体格式”。插件侧拉取清单、去掉该标记、把分片换成绝对地址，再通过 `hls: {manifest, keys}` 内联返回；不要指望播放端自己兼容。
 - 分片、密钥落在非 443 端口（如 `:65`）时，播放端一律拒绝。先试同路径 443 镜像：把 `https://host:65/a/b.ts` 换成清单同域名的 `https://cdn/a/b.ts`，实测能取到再改写；密钥同样镜像后随 `hls.keys` 交给播放器。
 - 播放框只放视频：不要用 `webVideo()` 兜底，网页会直接铺满播放区域。
+- 插件侧抓清单先不带 `Referer`：浏览器传输不允许自定义 Referer，带上会被直接拒绝；失败后再带 `Referer` 重试。抓不到清单时用 `this.log({code:'PARSE', reason:'hls_manifest_unavailable'})` 留痕。
 
 ### 3. 播放器 JSON：括号计数，不用惰性正则
 
