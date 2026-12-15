@@ -675,7 +675,8 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async ()
   }
   const anime = def.feeds.find(feed => feed.key === 'anime');
   assert.equal(same(anime.options[0].values.map(row => row.label)),
-    same(['全部', '同人作品', '动画卡通', '3D动漫', '中文动漫', '里番', '泡面番']));
+    same(['同人作品', '动画卡通', '3D动漫', '中文动漫', '里番', '泡面番']));
+  assert.equal(anime.options[0].default, '7', '动漫默认落在同人作品，不提供会混入别站片源的「全部」');
 
   const listHtml = '<div class="modulemod"><div class="listwap"><div class="list">' +
     '<a href="/voddetail/718734.html" title="测试条目" class="pic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.webp" />' +
@@ -690,7 +691,7 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async ()
     '<p><span>时长：</span>19:45</p></div></div></div></div>';
   const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: rowHtml}]), def);
   const animePage = await def.feed.call(ctx, 'anime', {page: 1});
-  assert.ok(decodeURIComponent(ctx.seen[0].url).endsWith('/vodsearch/----动漫---------.html'), '动漫走分类名筛选');
+  assert.ok(decodeURIComponent(ctx.seen[0].url).endsWith('/vodsearch/----同人动画---------.html'), '动漫默认走同人作品筛选');
   assert.equal(animePage.items.length, 1);
   assert.ok(animePage.items[0].cover.startsWith('https://'), '封面走绝对地址');
 

@@ -31,9 +31,10 @@ const FEEDS = [
     {id: '14', label: '欧美无码', legacy: 'vod/9'},
     {id: '35', label: '韩国BJ', legacy: 'vod/43'},
   ]},
-  // 新版前端的「动漫」及其 6 个子分类在可达线路上没有对应类型页，
-  // 改用站点自带的「按分类名筛选」路由（/vodsearch/----名称---------）取同一批内容。
-  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', q: '动漫', subs: [
+  // 新版前端的「动漫」在可达线路上没有对应类型页，改用站点自带的「按分类名筛选」路由
+  // （/vodsearch/----名称---------）。注意不能筛「动漫」这个大类：它混的是采集自别站的日韩/国产动漫，
+  // 只有下列 6 个细分名命中站点自有片源（封面都在 vods3.ejhx7q0rrrnhamudki.com），因此不给「全部」。
+  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', defaultCat: '7', subs: [
     {id: '7', label: '同人作品', q: '同人动画'},
     {id: '8', label: '动画卡通', q: '动画卡通'},
     {id: '10', label: '3D动漫', q: '3D动画'},
@@ -85,7 +86,8 @@ for (const feed of FEEDS) {
 
 // 选中筛选里的子分类时，临时把路由换成该子分类，翻页与解析逻辑不变。
 function resolveFeed(feed, options) {
-  const pick = options && options.cat != null ? String(options.cat) : '';
+  const picked = options && options.cat != null ? String(options.cat) : '';
+  const pick = picked || feed.defaultCat || '';
   const sub = pick && pick !== 'all' && feed.subs ? feed.subs.find(row => row.id === pick) : null;
   if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, q: feed.q, kind: feed.kind};
   return {
@@ -609,7 +611,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.19',
+  version: '0.2.20',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -642,9 +644,11 @@ Park.register({
   feeds: FEEDS.map(feed => {
     const row = {key: feed.key, label: feed.label};
     if (feed.subs) {
+      const values = feed.subs.map(sub => ({value: sub.id, label: sub.label}));
       row.options = [{
-        key: 'cat', label: '分类', type: 'select', default: 'all',
-        values: [{value: 'all', label: '全部'}].concat(feed.subs.map(sub => ({value: sub.id, label: sub.label}))),
+        key: 'cat', label: '分类', type: 'select',
+        default: feed.defaultCat || 'all',
+        values: feed.defaultCat ? values : [{value: 'all', label: '全部'}].concat(values),
       }];
     }
     return row;
