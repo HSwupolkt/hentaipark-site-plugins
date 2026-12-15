@@ -19,48 +19,80 @@ const LIMIT = 48;
 const IMAGE_PROXY = 'https://wsrv.nl/?url=';
 const IMAGE_PROXY_HOSTS = /(?:^|\.)(?:ejhx7q0rrrnhamudki\.com|yzzyimg\.online)$/i;
 
-// 一级分类照站内导航：首页 / 视频 / 动漫 / 有声 / 漫画 / 写真 / 小说 / 影视。
-// 二级子分类不占一级位置，放进该分类的「分类」筛选里（subs 每项 = [类型ID, 名称]）。
-// path=home 取首页，vod=/vodtype，art=/arttype；kind 只用于兜底判定。
+// 一级分类照站内导航（F12 的 ul.navs）：首页 / 视频 / 动漫 / 有声 / 漫画 / 写真 / 小说 / 影视。
+// 二级子分类不占一级位置，放进该分类的「分类」筛选里。
+// route = 新版前端路由（/type/、/ntype/），legacy = 旧版 panghu 模板路由（/vodtype/、/arttype/）做兜底。
 const FEEDS = [
-  {key: 'home', label: '首页', path: 'home', tid: '', kind: 'video'},
-  {key: 'video', label: '视频', path: 'vod', tid: '1', kind: 'video', subs: [
-    ['28', 'AI短剧'], ['10', '擦边短剧'], ['6', '国产视频'], ['7', '日本AV'], ['9', '欧美情色'], ['43', '韩国BJ'],
+  {key: 'home', label: '首页', route: '', legacy: '', kind: 'video'},
+  {key: 'video', label: '视频', route: 'type/2', legacy: 'vod/1', kind: 'video', subs: [
+    {id: '13', label: 'AI短剧', legacy: 'vod/28'},
+    {id: '11', label: '国产视频', legacy: 'vod/6'},
+    {id: '12', label: '日本AV', legacy: 'vod/7'},
+    {id: '14', label: '欧美无码', legacy: 'vod/9'},
+    {id: '35', label: '韩国BJ', legacy: 'vod/43'},
   ]},
-  {key: 'anime', label: '动漫', path: 'vod', tid: '8', kind: 'video', subs: [
-    ['8', 'H动漫'], ['49', '热血动漫'],
+  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', subs: [
+    {id: '7', label: '同人作品'},
+    {id: '8', label: '动画卡通'},
+    {id: '10', label: '3D动漫'},
+    {id: '9', label: '中文动漫'},
+    {id: '32', label: '里番'},
+    {id: '33', label: '泡面番'},
   ]},
-  {key: 'voice', label: '有声', path: 'vod', tid: '2', kind: 'video', subs: [
-    ['11', '有声小说'], ['12', '淫词艳曲'], ['13', '激情骚麦'],
+  {key: 'voice', label: '有声', route: 'type/3', legacy: 'vod/2', kind: 'video', subs: [
+    {id: '15', label: '有声小说', legacy: 'vod/11'},
+    {id: '16', label: '淫词艳曲', legacy: 'vod/12'},
+    {id: '17', label: '激情骚麦', legacy: 'vod/13'},
   ]},
-  {key: 'comic', label: '漫画', path: 'vod', tid: '4', kind: 'comic', subs: [
-    ['19', '韩国H漫'], ['20', '日本H漫'], ['21', '3D漫画'],
+  {key: 'comic', label: '漫画', route: 'type/4', legacy: 'vod/4', kind: 'comic', subs: [
+    {id: '18', label: '韩国H漫', legacy: 'vod/19'},
+    {id: '19', label: '日本H漫', legacy: 'vod/20'},
+    {id: '31', label: '3D漫画', legacy: 'vod/21'},
   ]},
-  {key: 'gallery', label: '写真', path: 'vod', tid: '3', kind: 'comic', subs: [
-    ['14', '秀人系列'], ['16', '网红COS'], ['18', '各国套图'], ['44', 'AI绘图'], ['17', '内购私拍'], ['15', '机构套图'],
+  {key: 'gallery', label: '写真', route: 'type/5', legacy: 'vod/3', kind: 'comic', subs: [
+    {id: '20', label: '秀人系列', legacy: 'vod/14'},
+    {id: '22', label: '网红COS', legacy: 'vod/16'},
+    {id: '21', label: '机构套图', legacy: 'vod/15'},
+    {id: '23', label: '内购私拍', legacy: 'vod/17'},
+    {id: '34', label: 'AI绘图', legacy: 'vod/44'},
+    {id: '24', label: '各国套图', legacy: 'vod/18'},
   ]},
-  {key: 'novel', label: '小说', path: 'art', tid: '5', kind: 'novel', subs: [
-    ['22', '都市生活'], ['23', '学生校园'], ['24', '家庭乱伦'], ['25', '玄幻武侠'], ['26', '系统穿越'], ['27', '同人改编'],
-    ['54', '夜生活'], ['55', '泰国夜生活'],
+  {key: 'novel', label: '小说', route: 'ntype/6', legacy: 'art/5', kind: 'novel', subs: [
+    {id: '25', label: '都市生活', legacy: 'art/22'},
+    {id: '26', label: '学生校园', legacy: 'art/23'},
+    {id: '27', label: '家庭乱伦', legacy: 'art/24'},
+    {id: '28', label: '玄幻武侠', legacy: 'art/25'},
+    {id: '29', label: '系统穿越', legacy: 'art/26'},
+    {id: '30', label: '同人改编', legacy: 'art/27'},
   ]},
-  {key: 'movie', label: '影视', path: 'vod', tid: '45', kind: 'video', subs: [
-    ['46', '精彩电影'], ['47', '热门网剧'], ['48', '热门综艺'], ['50', '精彩短剧'], ['53', '电影解说'], ['51', '红果短剧'], ['52', '海外短剧'],
+  {key: 'movie', label: '影视', route: 'type/37', legacy: 'vod/45', kind: 'video', subs: [
+    {id: '38', label: '精彩电影', legacy: 'vod/46'},
+    {id: '39', label: '热门网剧', legacy: 'vod/47'},
+    {id: '40', label: '热门综艺', legacy: 'vod/48'},
+    {id: '41', label: '热血动漫', legacy: 'vod/49'},
+    {id: '42', label: '精彩短剧', legacy: 'vod/50'},
+    {id: '43', label: '电影解说', legacy: 'vod/53'},
   ]},
 ];
 
 const LABEL_KIND = {};
 for (const feed of FEEDS) {
   LABEL_KIND[feed.label] = feed.kind;
-  for (const sub of feed.subs || []) LABEL_KIND[sub[1]] = feed.kind;
+  for (const sub of feed.subs || []) LABEL_KIND[sub.label] = feed.kind;
 }
 
-// 选中筛选里的子分类时，临时把 tid/path 换成该子分类，翻页与解析逻辑不变。
+// 选中筛选里的子分类时，临时把路由换成该子分类，翻页与解析逻辑不变。
 function resolveFeed(feed, options) {
   const pick = options && options.cat != null ? String(options.cat) : '';
-  if (!feed.subs || !pick || pick === 'all') return feed;
-  const sub = feed.subs.find(row => row[0] === pick);
-  if (!sub) return feed;
-  return {key: feed.key, label: sub[1], path: feed.path, tid: sub[0], kind: feed.kind};
+  const sub = pick && pick !== 'all' && feed.subs ? feed.subs.find(row => row.id === pick) : null;
+  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, kind: feed.kind};
+  return {
+    key: feed.key,
+    label: sub.label,
+    route: feed.route.split('/')[0] + '/' + sub.id,
+    legacy: sub.legacy || '',
+    kind: feed.kind,
+  };
 }
 
 // <mirror-core>
@@ -281,10 +313,36 @@ function parsePager(doc, page) {
   return {page: pageNow, total: total ? Number(total[1]) : 0, hasNext};
 }
 
-function feedPath(feed, page) {
-  if (feed.path === 'home') return '/';
-  const base = feed.path === 'art' ? '/arttype/' : '/vodtype/';
-  return page > 1 ? base + feed.tid + '-' + page + '.html' : base + feed.tid + '.html';
+// route 形如 'type/2'、'ntype/6'、'vod/1'、'art/5'，分别落到 /type/、/ntype/、/vodtype/、/arttype/。
+function feedPath(route, page) {
+  if (!route) return '/';
+  const cut = route.indexOf('/');
+  const kind = route.slice(0, cut);
+  const id = route.slice(cut + 1);
+  const base = kind === 'vod' ? '/vodtype/' : kind === 'art' ? '/arttype/' : '/' + kind + '/';
+  return page > 1 ? base + id + '-' + page + '.html' : base + id + '.html';
+}
+
+// 新版路由（/type/、/ntype/）取不到时回落到旧版路由，并在一段时间内记住，避免每次都多打一次请求。
+const DEAD_ROUTES = new Map();
+const DEAD_TTL = 10 * 60 * 1000;
+
+async function fetchFeedPage(app, feed, page) {
+  if (!feed.route) return fetchHtml(app, '/');
+  const dead = DEAD_ROUTES.get(feed.route);
+  const deadFresh = dead && Date.now() - dead < DEAD_TTL;
+  if (!deadFresh) {
+    try {
+      return await fetchHtml(app, feedPath(feed.route, page));
+    } catch (error) {
+      if (!feed.legacy) throw error;
+      const notFound = !error || error.code === 'NOT_FOUND' || error.code === 'NETWORK' || error.code === 'PARSE';
+      if (!notFound) throw error;
+      DEAD_ROUTES.set(feed.route, Date.now());
+    }
+  }
+  if (!feed.legacy) throw Park.error('NETWORK', '分类页暂时无法读取');
+  return fetchHtml(app, feedPath(feed.legacy, page));
 }
 
 function toItem(host, node, feedKind) {
@@ -547,7 +605,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.15',
+  version: '0.2.16',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -582,7 +640,7 @@ Park.register({
     if (feed.subs) {
       row.options = [{
         key: 'cat', label: '分类', type: 'select', default: 'all',
-        values: [{value: 'all', label: '全部'}].concat(feed.subs.map(sub => ({value: sub[0], label: sub[1]}))),
+        values: [{value: 'all', label: '全部'}].concat(feed.subs.map(sub => ({value: sub.id, label: sub.label}))),
       }];
     }
     return row;
@@ -592,7 +650,7 @@ Park.register({
     const base = FEEDS.find(row => row.key === key) || FEEDS[0];
     const feed = resolveFeed(base, request.options);
     const page = Math.max(1, Math.floor(Number(request.page) || 1));
-    const {html, host} = await fetchHtml(this, feedPath(feed, page));
+    const {html, host} = await fetchFeedPage(this, feed, page);
     const doc = Park.html.parse(html);
     const items = [];
     const seen = new Set();
@@ -615,7 +673,7 @@ Park.register({
         items.push(item);
       });
     }
-    if (feed.path === 'home') return {items, page: 1, hasNext: false};
+    if (!feed.route) return {items, page: 1, hasNext: false};
     return pageResult(items, page, parsePager(doc, page));
   },
 

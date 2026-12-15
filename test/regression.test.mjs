@@ -660,7 +660,7 @@ test('夜社：真实首页 100+ 条目均能解析出封面和活动线路链�
   assert.ok(page.items.every(item => /^https:\/\/[^/]+\/(?:vod|art)detail/.test(item.url)));
 });
 
-test('夜社：一级分类 8 项对齐导航，子分类放进筛选并改走子类型页', async () => {
+test('夜社：一级分类 8 项对齐导航，子分类放进筛选并走新版路由', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['首页', '视频', '动漫', '有声', '漫画', '写真', '小说', '影视']));
   assert.equal(def.feeds[0].options, undefined, '首页不带筛选');
@@ -673,25 +673,40 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选并改走�
     assert.ok(option.values.length >= 2, feed.label + ' 筛选应有子分类');
   }
   const anime = def.feeds.find(feed => feed.key === 'anime');
-  assert.equal(same(anime.options[0].values.map(row => row.label)), same(['全部', 'H动漫', '热血动漫']));
+  assert.equal(same(anime.options[0].values.map(row => row.label)), same(['全部', '同人作品', '动画卡通', '3D动漫', '中文动漫', '里番', '泡面番']));
 
   const listHtml = '<div class="modulemod"><div class="listwap"><div class="list">' +
     '<a href="/voddetail/718734.html" title="测试条目" class="pic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.webp" />' +
     '<span class="type">热血动漫</span><span class="time">共3集</span></a>' +
     '<a href="/voddetail/718734.html" class="info"><div class="title">测试条目</div><div class="time">2026-12-13 11:12:42</div></a>' +
     '</div></div></div>';
-  const ctx = Object.assign(ctxWith([{match: '/vodpath-marker/', body: listHtml}, {match: 'type/', body: listHtml}]), def);
-  const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '49'}});
-  assert.ok(ctx.seen[0].url.endsWith('/vodtype/49.html'), '动漫筛选热血动漫应取 /vodtype/49.html');
+  const ctx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
+  const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '32'}});
+  assert.ok(ctx.seen[0].url.endsWith('/type/32.html'), '动漫筛选里番应取 /type/32.html');
   assert.equal(animePage.items.length, 1);
 
   const novelCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
-  await def.feed.call(novelCtx, 'novel', {page: 2, options: {cat: '27'}});
-  assert.ok(novelCtx.seen[0].url.endsWith('/arttype/27-2.html'), '小说筛选同人改编翻页应取 /arttype/27-2.html');
+  await def.feed.call(novelCtx, 'novel', {page: 2, options: {cat: '30'}});
+  assert.ok(novelCtx.seen[0].url.endsWith('/ntype/30-2.html'), '小说筛选同人改编翻页应取 /ntype/30-2.html');
 
   const allCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
   await def.feed.call(allCtx, 'video', {page: 1, options: {cat: 'all'}});
-  assert.ok(allCtx.seen[0].url.endsWith('/vodtype/1.html'), '筛选全部应回到一级类型页');
+  assert.ok(allCtx.seen[0].url.endsWith('/type/2.html'), '筛选全部应回到一级类型页');
+});
+
+test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const listHtml = '<div class="modulemod"><div class="listwap"><div class="list">' +
+    '<a href="/voddetail/718734.html" title="测试条目" class="pic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.webp" />' +
+    '<span class="type">AI短剧</span><span class="time">共3集</span></a>' +
+    '<a href="/voddetail/718734.html" class="info"><div class="title">测试条目</div><div class="time">2026-12-13 11:12:42</div></a>' +
+    '</div></div></div>';
+  const ctx = Object.assign(ctxWith([{match: '/vodtype/28.html', body: listHtml}]), def);
+  const page = await def.feed.call(ctx, 'video', {page: 1, options: {cat: '13'}});
+  assert.ok(ctx.seen[0].url.endsWith('/type/13.html'), '先尝试新版路由');
+  assert.ok(ctx.seen.some(row => row.url.endsWith('/vodtype/28.html')), '新版 404 后回到旧版路由');
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].mediaKind, 'video');
 });
 
 function same(value) { return JSON.stringify(value); }
