@@ -674,16 +674,23 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async ()
     assert.ok(option.values.length >= 2, feed.label + ' 筛选应有子分类');
   }
   const anime = def.feeds.find(feed => feed.key === 'anime');
-  assert.equal(anime.options, undefined, '动漫没有可用的子分类，不挂筛选');
+  assert.equal(same(anime.options[0].values.map(row => row.label)),
+    same(['全部', '同人作品', '动画卡通', '3D动漫', '中文动漫', '里番', '泡面番']));
 
   const listHtml = '<div class="modulemod"><div class="listwap"><div class="list">' +
     '<a href="/voddetail/718734.html" title="测试条目" class="pic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.webp" />' +
     '<span class="type">热血动漫</span><span class="time">共3集</span></a>' +
     '<a href="/voddetail/718734.html" class="info"><div class="title">测试条目</div><div class="time">2026-12-13 11:12:42</div></a>' +
     '</div></div></div>';
-  const ctx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
+  const rowHtml = '<div class="search"><div class="row cf"><div class="disrelative">' +
+    '<a href="/voddetail/573931.html" class="blocka"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.jpg" />' +
+    '<span class="type">视频</span></a></div><div class="spanlast l"><h3 class="title">' +
+    '<a href="/voddetail/573931.html" title="作弊道具管理局的工作EX">作弊道具管理局的工作EX</a></h3>' +
+    '<div><p><span>类型：</span><a href="/vodsearch/----%E9%87%8C%E7%95%AA---------.html">里番</a></p>' +
+    '<p><span>时长：</span>19:45</p></div></div></div></div>';
+  const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: rowHtml}]), def);
   const animePage = await def.feed.call(ctx, 'anime', {page: 1});
-  assert.ok(ctx.seen[0].url.endsWith('/vodtype/8.html'), '动漫落到旧版 H动漫 分类');
+  assert.ok(decodeURIComponent(ctx.seen[0].url).endsWith('/vodsearch/----动漫---------.html'), '动漫走分类名筛选');
   assert.equal(animePage.items.length, 1);
   assert.ok(animePage.items[0].cover.startsWith('https://'), '封面走绝对地址');
 
@@ -709,10 +716,10 @@ test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由',
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].mediaKind, 'video');
 
-  const animeCtx = Object.assign(ctxWith([{match: '/vodtype/8.html', body: listHtml}]), def);
-  const anime = await def.feed.call(animeCtx, 'anime', {page: 1});
-  assert.ok(animeCtx.seen[0].url.endsWith('/vodtype/8.html'), '动漫直接用旧线路');
-  assert.equal(anime.items.length, 1);
+  const subCtx = Object.assign(ctxWith([{match: 'vodsearch/', body: listHtml}]), def);
+  await def.feed.call(subCtx, 'anime', {page: 2, options: {cat: '32'}});
+  assert.ok(decodeURIComponent(subCtx.seen[0].url).endsWith('/vodsearch/----里番------2---.html'), '动漫子分类按名称筛选并翻页');
+  assert.equal(subCtx.seen.length, 1, '筛选页一次请求直达');
 });
 
 function same(value) { return JSON.stringify(value); }

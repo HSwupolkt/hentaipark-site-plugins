@@ -31,9 +31,16 @@ const FEEDS = [
     {id: '14', label: '欧美无码', legacy: 'vod/9'},
     {id: '35', label: '韩国BJ', legacy: 'vod/43'},
   ]},
-  // 新版导航里「动漫」下的 6 个子分类只存在于 yeshex.com 那套前端，各线路实测都打不开内容，
-  // 因此这里只保留「动漫」一个入口，落到旧版 H动漫 分类，不再列 6 个子分类，避免点了报错。
-  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video'},
+  // 新版前端的「动漫」及其 6 个子分类在可达线路上没有对应类型页，
+  // 改用站点自带的「按分类名筛选」路由（/vodsearch/----名称---------）取同一批内容。
+  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', q: '动漫', subs: [
+    {id: '7', label: '同人作品', q: '同人动画'},
+    {id: '8', label: '动画卡通', q: '动画卡通'},
+    {id: '10', label: '3D动漫', q: '3D动画'},
+    {id: '9', label: '中文动漫', q: '中文字幕'},
+    {id: '32', label: '里番', q: '里番'},
+    {id: '33', label: '泡面番', q: '泡面番'},
+  ]},
   {key: 'voice', label: '有声', route: 'type/3', legacy: 'vod/2', kind: 'video', subs: [
     {id: '15', label: '有声小说', legacy: 'vod/11'},
     {id: '16', label: '淫词艳曲', legacy: 'vod/12'},
@@ -80,12 +87,13 @@ for (const feed of FEEDS) {
 function resolveFeed(feed, options) {
   const pick = options && options.cat != null ? String(options.cat) : '';
   const sub = pick && pick !== 'all' && feed.subs ? feed.subs.find(row => row.id === pick) : null;
-  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, kind: feed.kind};
+  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, q: feed.q, kind: feed.kind};
   return {
     key: feed.key,
     label: sub.label,
     route: feed.route.split('/')[0] + '/' + sub.id,
     legacy: sub.legacy || '',
+    q: sub.q || '',
     kind: feed.kind,
   };
 }
@@ -309,7 +317,12 @@ function parsePager(doc, page) {
 }
 
 // route 形如 'type/2'、'ntype/6'、'vod/1'、'art/5'，分别落到 /type/、/ntype/、/vodtype/、/arttype/。
-function feedPath(route, page) {
+// 带 q 的分类改用站点「按分类名筛选」路由：/vodsearch/----名称---------.html（第 N 页为 ----名称------N---）。
+function feedPath(route, page, q) {
+  if (q) {
+    const enc = encodeURIComponent(q);
+    return page > 1 ? '/vodsearch/----' + enc + '------' + page + '---.html' : '/vodsearch/----' + enc + '---------.html';
+  }
   if (!route) return '/';
   const cut = route.indexOf('/');
   const kind = route.slice(0, cut);
@@ -320,6 +333,7 @@ function feedPath(route, page) {
 
 // 优先顺序：旧版路由（线路可用、响应快）→ 新版路由兜底。
 async function fetchFeedPage(app, feed, page) {
+  if (feed.q) return fetchHtml(app, feedPath(feed.route, page, feed.q));
   if (!feed.route) return fetchHtml(app, '/');
   const attempts = [];
   if (feed.legacy) attempts.push(() => fetchHtml(app, feedPath(feed.legacy, page)));
@@ -595,7 +609,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.18',
+  version: '0.2.19',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -644,6 +658,18 @@ Park.register({
     const doc = Park.html.parse(html);
     const items = [];
     const seen = new Set();
+    // 「按分类名筛选」的页面结构和搜索结果一致（.search .row），单独解析。
+    if (feed.q) {
+      doc.querySelectorAll('.search .row').forEach(node => {
+        const item = searchItem(host, node);
+        if (!item) return;
+        const dedupe = item.mediaKind + ':' + item.id;
+        if (seen.has(dedupe)) return;
+        seen.add(dedupe);
+        items.push(item);
+      });
+      return pageResult(items, page, parsePager(doc, page));
+    }
     doc.querySelectorAll('.modulemod .listwap .list').forEach(node => {
       const item = toItem(host, node, feed.kind);
       if (!item) return;
