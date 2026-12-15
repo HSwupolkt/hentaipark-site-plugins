@@ -382,11 +382,33 @@ function feedPath(route, page, q, filterId) {
 }
 
 // 备用线路会把整页 HTML 塞进 <script>var a="<base64>"</script>，浏览器靠 JS 解包。
+// 这里自己实现 base64 解码，不依赖运行环境是否提供 atob。
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function decodeBase64(input) {
+  const text = String(input || '').replace(/[^A-Za-z0-9+/=]/g, '');
+  let out = '';
+  let buffer = 0;
+  let bits = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charAt(i);
+    if (ch === '=') break;
+    const value = B64_CHARS.indexOf(ch);
+    if (value < 0) continue;
+    buffer = (buffer << 6) | value;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out += String.fromCharCode((buffer >> bits) & 0xff);
+    }
+  }
+  return out;
+}
+
 function unwrapFront(html) {
   const hit = /var\s+a\s*=\s*"([A-Za-z0-9+/=]{200,})"/.exec(html);
   if (!hit) return html;
   try {
-    const bin = atob(hit[1]);
+    const bin = decodeBase64(hit[1]);
     let out = '';
     for (let i = 0; i < bin.length; i++) {
       out += '%' + ('00' + bin.charCodeAt(i).toString(16)).slice(-2);
@@ -824,7 +846,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.3.1',
+  version: '0.3.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

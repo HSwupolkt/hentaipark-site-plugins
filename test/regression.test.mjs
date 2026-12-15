@@ -8,7 +8,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, '..');
 const research = path.join(here, 'fixtures', 'research');
 
-function loadPlugin(file) {
+function loadPlugin(file, options = {}) {
   let def = null;
   const Park = {
     register(value) { def = value; },
@@ -24,7 +24,8 @@ function loadPlugin(file) {
       return error;
     },
   };
-  const sandbox = {Park, atob, btoa, decodeURIComponent, encodeURIComponent, URL, console, setTimeout, clearTimeout};
+  const sandbox = {Park, btoa, decodeURIComponent, encodeURIComponent, URL, console, setTimeout, clearTimeout};
+  if (!options.noAtob) sandbox.atob = atob;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox, {filename: file});
   assert.ok(def, '插件未注册：' + file);
@@ -836,6 +837,17 @@ test('夜社：发布页换了备用线路后能自动发现新域名', async ()
   assert.equal(res.items.length, 30);
   assert.equal(res.items[0].id, '261626');
   assert.ok(ctx.seen.some(row => row.url.indexOf('newline.example.com/filter/1.html') >= 0));
+});
+
+test('夜社：没有 atob 的运行环境也能解开备用线路的页面', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'), {noAtob: true});
+  const page = readResearch('yeshe_front_all.html');
+  const wrapped = '<script>var a="' + Buffer.from(page, 'utf8').toString('base64') + '"</script>';
+  const ctx = Object.assign(ctxWith([{match: 'filter/1.html', body: wrapped}]), def);
+  const res = await def.feed.call(ctx, 'anime', {page: 1});
+  assert.equal(res.items.length, 30);
+  assert.equal(res.items[0].id, '261626');
+  assert.equal(res.total, 16823);
 });
 
 function same(value) { return JSON.stringify(value); }
