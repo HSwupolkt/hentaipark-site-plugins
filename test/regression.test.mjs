@@ -850,6 +850,19 @@ test('夜社：没有 atob 的运行环境也能解开备用线路的页面', as
   assert.equal(res.total, 16823);
 });
 
+test('夜社：动漫数据源可锁定旧版或仅新版', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const legacyCtx = Object.assign(ctxWith([
+    {match: 'vodtype/8.html', body: readResearch('yeshe_anime_list.html')},
+  ], {mirror: 'auto', animeSource: 'legacy'}), def);
+  const list = await def.feed.call(legacyCtx, 'anime', {page: 1});
+  assert.equal(list.items.length, 30);
+  assert.ok(legacyCtx.seen.every(row => row.url.indexOf('/filter/') < 0), '锁定旧版时不应请求新版');
+
+  const frontCtx = Object.assign(ctxWith([], {mirror: 'auto', animeSource: 'front'}), def);
+  await assert.rejects(() => def.feed.call(frontCtx, 'anime', {page: 1}), /新版动漫线路不可用/);
+});
+
 function same(value) { return JSON.stringify(value); }
 
 let failed = 0;
