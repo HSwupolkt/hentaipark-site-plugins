@@ -76,13 +76,13 @@ const FEEDS = [
   ]},
   // 动漫以新版前端为准：/type/1.html 与 /filter/{id}.html，每页 30 条；
   // 新版读不到时整段回落旧线路（H动漫类型页 + 分类名筛选），解析按页面结构自动识别。
-  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', front: true, subs: [
-    {id: '7', label: '同人作品', q: '同人动画'},
-    {id: '8', label: '动画卡通', q: '动画卡通'},
-    {id: '10', label: '3D动漫', q: '3D动画'},
-    {id: '9', label: '中文动漫', q: '中文字幕'},
-    {id: '32', label: '里番', q: '里番'},
-    {id: '33', label: '泡面番', q: '泡面番'},
+  {key: 'anime', label: '动漫', route: 'type/1', kind: 'video', front: true, subs: [
+    {id: '7', label: '同人作品'},
+    {id: '8', label: '动画卡通'},
+    {id: '10', label: '3D动漫'},
+    {id: '9', label: '中文动漫'},
+    {id: '32', label: '里番'},
+    {id: '33', label: '泡面番'},
   ]},
   {key: 'voice', label: '有声', route: 'type/3', legacy: 'vod/2', kind: 'video', subs: [
     {id: '15', label: '有声小说', legacy: 'vod/11'},
@@ -469,12 +469,6 @@ async function ensureFrontHosts(app, force) {
 
 // 新版前端：优先上次成功的线路，其次发布页发现的线路，最后内置主站。
 async function fetchFront(app, path, force) {
-  let downUntil = frontDownUntil;
-  if (app.store && typeof app.store.get === 'function') {
-    downUntil = Math.max(downUntil, Number(app.store.get(FRONT_DOWN_KEY, 0) || 0));
-  }
-  if (!force && Date.now() < downUntil) throw Park.error('NETWORK', '新版前端暂不可用', {url: path});
-
   await ensureFrontHosts(app, false);
   const stored = app.store && typeof app.store.get === 'function' ? String(app.store.get(FRONT_HOST_KEY, '') || '') : '';
   const buildOrder = () => {
@@ -503,11 +497,8 @@ async function fetchFront(app, path, force) {
         throw Park.error('PARSE', '新版页面结构异常', {url});
       }
       frontHost = host;
-      frontDownUntil = 0;
-      if (app.store && typeof app.store.set === 'function') {
-        app.store.set(FRONT_HOST_KEY, host);
-        app.store.set(FRONT_DOWN_KEY, 0);
-      }
+      frontHostDown.delete(host);
+      if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_HOST_KEY, host);
       return {html, host};
     } catch (error) {
         lastError = error;
@@ -523,23 +514,17 @@ async function fetchFront(app, path, force) {
     break;
   }
 
-  frontDownUntil = Date.now() + FRONT_DOWN_TTL;
-  if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, frontDownUntil);
   const detail = notes.slice(0, 3).join('；');
   throw Park.error('NETWORK', '新版动漫线路不可用' + (detail ? '（' + detail + '）' : ''), {url: path});
 }
 
 async function fetchFeedPage(app, feed, page) {
   if (!feed.route) return fetchHtml(app, '/');
-  const mode = feed.front && app.config ? String(app.config.animeSource || 'auto') : 'auto';
-  if (feed.front && mode === 'legacy') {
-    return fetchHtml(app, feedPath(feed.legacy || feed.route, page, feed.q));
-  }
-  if (feed.front && mode === 'front') {
-    return fetchFront(app, feedPath(feed.route, page, '', feed.filterId || 'all'), true);
+  if (feed.front) {
+    // 动漫只认源站新版，线路不可用时直接报错，不再混入旧站数据。
+    return fetchFront(app, feedPath(feed.route, page, '', feed.filterId || 'all'));
   }
   const attempts = [];
-  if (feed.front) attempts.push(() => fetchFront(app, feedPath(feed.route, page, '', feed.filterId || 'all')));
   if (feed.q) attempts.push(() => fetchHtml(app, feedPath(feed.route, page, feed.q)));
   else {
     if (feed.legacy) attempts.push(() => fetchHtml(app, feedPath(feed.legacy, page)));
@@ -856,7 +841,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.3.3',
+  version: '0.4.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -884,16 +869,6 @@ Park.register({
     type: 'select',
     default: 'auto',
     values: [{value: 'auto', label: '自动选择'}].concat(HOSTS.map(host => ({value: host, label: host.replace('https://', '')}))),
-  }, {
-    key: 'animeSource',
-    label: '动漫数据源',
-    type: 'select',
-    default: 'auto',
-    values: [
-      {value: 'auto', label: '自动（新版优先，失败用旧版）'},
-      {value: 'front', label: '仅新版（用于排查线路）'},
-      {value: 'legacy', label: '仅旧版'},
-    ],
   }],
   onSettingsChanged() { resetMirrorState(); },
   feeds: FEEDS.map(feed => {

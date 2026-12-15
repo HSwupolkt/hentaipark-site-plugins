@@ -690,14 +690,10 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async ()
     '<a href="/voddetail/573931.html" title="作弊道具管理局的工作EX">作弊道具管理局的工作EX</a></h3>' +
     '<div><p><span>类型：</span><a href="/vodsearch/----%E9%87%8C%E7%95%AA---------.html">里番</a></p>' +
     '<p><span>时长：</span>19:45</p></div></div></div></div>';
-  const listPage = readResearch('yeshe_anime_list.html');
-  const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_tongren.html')}]), def);
+  const ctx = Object.assign(ctxWith([{match: 'filter/7.html', body: readResearch('yeshe_front_tongren.html')}]), def);
   const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '7'}});
-  assert.ok(decodeURIComponent(ctx.seen[ctx.seen.length - 1].url).endsWith('/vodsearch/----同人动画---------.html'), '动漫细分走分类名筛选');
-  const animeAll = Object.assign(ctxWith([{match: 'vodtype/8', body: listPage}]), def);
-  await def.feed.call(animeAll, 'anime', {page: 1});
-  assert.ok(animeAll.seen[animeAll.seen.length - 1].url.endsWith('/vodtype/8.html'), '动漫全部走 H动漫类型页');
-  assert.equal(animePage.items.length, 10);
+  assert.ok(ctx.seen[ctx.seen.length - 1].url.endsWith('/filter/7.html'), '动漫细分走新版筛选页');
+  assert.equal(animePage.items.length, 30);
   assert.ok(animePage.items[0].cover.startsWith('https://'), '封面走绝对地址');
 
   const novelCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
@@ -722,35 +718,11 @@ test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由',
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].mediaKind, 'video');
 
-  const subCtx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_filter.html')}]), def);
-  await def.feed.call(subCtx, 'anime', {page: 2, options: {cat: '32'}});
-  assert.ok(decodeURIComponent(subCtx.seen[subCtx.seen.length - 1].url).endsWith('/vodsearch/----里番------2---.html'), '动漫子分类按名称筛选并翻页');
-  assert.ok(subCtx.seen.filter(row => row.url.includes('vodsearch/')).length === 1, '前端失败后回落一次筛选请求');
 });
 
-test('夜社：动漫默认走旧线路 H动漫类型页，30 条/页', async () => {
-  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
-  const page = readResearch('yeshe_anime_list.html');
-  const ctx = Object.assign(ctxWith([{match: 'vodtype/8.html', body: page}]), def);
-  const res = await def.feed.call(ctx, 'anime', {page: 1});
-  assert.equal(ctx.seen[ctx.seen.length - 1].url, 'https://yeshezy.cc/vodtype/8.html');
-  assert.equal(res.items.length, 30);
-  assert.equal(res.items[0].id, '354399');
-  assert.ok(res.items[0].url.startsWith('https://yeshezy.cc/voddetail/354399.html'));
-  assert.equal(res.items[0].mediaKind, 'video');
-  assert.ok(res.items[0].cover.startsWith('https://'));
-});
 
-test('夜社：动漫细分走站内分类名筛选，翻页带页码', async () => {
-  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
-  const page = readResearch('yeshe_anime_filter.html');
-  const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: page}]), def);
-  const res = await def.feed.call(ctx, 'anime', {page: 2, options: {cat: '32'}});
-  assert.equal(decodeURIComponent(ctx.seen[ctx.seen.length - 1].url), 'https://yeshezy.cc/vodsearch/----里番------2---.html');
-  assert.equal(res.items.length, 10);
-  assert.ok(res.items[0].subtitle.includes('类型') === false);
-  assert.match(res.items[0].subtitle, /动漫番剧|同人动画|动画卡通|3D动画|中文字幕/);
-});
+
+
 
 test('夜社：动漫条目详情与播放走旧线路原有结构', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
@@ -850,18 +822,7 @@ test('夜社：没有 atob 的运行环境也能解开备用线路的页面', as
   assert.equal(res.total, 16823);
 });
 
-test('夜社：动漫数据源可锁定旧版或仅新版', async () => {
-  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
-  const legacyCtx = Object.assign(ctxWith([
-    {match: 'vodtype/8.html', body: readResearch('yeshe_anime_list.html')},
-  ], {mirror: 'auto', animeSource: 'legacy'}), def);
-  const list = await def.feed.call(legacyCtx, 'anime', {page: 1});
-  assert.equal(list.items.length, 30);
-  assert.ok(legacyCtx.seen.every(row => row.url.indexOf('/filter/') < 0), '锁定旧版时不应请求新版');
 
-  const frontCtx = Object.assign(ctxWith([], {mirror: 'auto', animeSource: 'front'}), def);
-  await assert.rejects(() => def.feed.call(frontCtx, 'anime', {page: 1}), /新版动漫线路不可用/);
-});
 
 function same(value) { return JSON.stringify(value); }
 
