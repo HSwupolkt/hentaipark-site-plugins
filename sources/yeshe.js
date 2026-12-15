@@ -19,54 +19,49 @@ const LIMIT = 48;
 const IMAGE_PROXY = 'https://wsrv.nl/?url=';
 const IMAGE_PROXY_HOSTS = /(?:^|\.)(?:ejhx7q0rrrnhamudki\.com|yzzyimg\.online)$/i;
 
-// 完全照站内导航：path=home 取首页，vod=/vodtype，art=/arttype；kind 只用于兜底判定。
+// 一级分类照站内导航：首页 / 视频 / 动漫 / 有声 / 漫画 / 写真 / 小说 / 影视。
+// 二级子分类不占一级位置，放进该分类的「分类」筛选里（subs 每项 = [类型ID, 名称]）。
+// path=home 取首页，vod=/vodtype，art=/arttype；kind 只用于兜底判定。
 const FEEDS = [
   {key: 'home', label: '首页', path: 'home', tid: '', kind: 'video'},
-  {key: 'video', label: '视频', path: 'vod', tid: '1', kind: 'video'},
-  {key: 'ai_drama', label: 'AI短剧', path: 'vod', tid: '28', kind: 'video'},
-  {key: 'drama_edge', label: '擦边短剧', path: 'vod', tid: '10', kind: 'video'},
-  {key: 'cn', label: '国产视频', path: 'vod', tid: '6', kind: 'video'},
-  {key: 'jav', label: '日本AV', path: 'vod', tid: '7', kind: 'video'},
-  {key: 'west', label: '欧美情色', path: 'vod', tid: '9', kind: 'video'},
-  {key: 'krbj', label: '韩国BJ', path: 'vod', tid: '43', kind: 'video'},
-  {key: 'hanime', label: 'H动漫', path: 'vod', tid: '8', kind: 'video'},
-  {key: 'voice', label: '有声', path: 'vod', tid: '2', kind: 'video'},
-  {key: 'voice_novel', label: '有声小说', path: 'vod', tid: '11', kind: 'video'},
-  {key: 'voice_song', label: '淫词艳曲', path: 'vod', tid: '12', kind: 'video'},
-  {key: 'voice_mai', label: '激情骚麦', path: 'vod', tid: '13', kind: 'video'},
-  {key: 'gallery', label: '写真', path: 'vod', tid: '3', kind: 'comic'},
-  {key: 'xiuren', label: '秀人系列', path: 'vod', tid: '14', kind: 'comic'},
-  {key: 'cos', label: '网红COS', path: 'vod', tid: '16', kind: 'comic'},
-  {key: 'global', label: '各国套图', path: 'vod', tid: '18', kind: 'comic'},
-  {key: 'ai_art', label: 'AI绘图', path: 'vod', tid: '44', kind: 'comic'},
-  {key: 'private', label: '内购私拍', path: 'vod', tid: '17', kind: 'comic'},
-  {key: 'agency', label: '机构套图', path: 'vod', tid: '15', kind: 'comic'},
-  {key: 'comic', label: '漫画', path: 'vod', tid: '4', kind: 'comic'},
-  {key: 'kr_comic', label: '韩国H漫', path: 'vod', tid: '19', kind: 'comic'},
-  {key: 'jp_comic', label: '日本H漫', path: 'vod', tid: '20', kind: 'comic'},
-  {key: 'cg3d', label: '3D漫画', path: 'vod', tid: '21', kind: 'comic'},
-  {key: 'novel', label: '小说', path: 'art', tid: '5', kind: 'novel'},
-  {key: 'novel_city', label: '都市生活', path: 'art', tid: '22', kind: 'novel'},
-  {key: 'novel_school', label: '学生校园', path: 'art', tid: '23', kind: 'novel'},
-  {key: 'novel_family', label: '家庭乱伦', path: 'art', tid: '24', kind: 'novel'},
-  {key: 'novel_fantasy', label: '玄幻武侠', path: 'art', tid: '25', kind: 'novel'},
-  {key: 'novel_system', label: '系统穿越', path: 'art', tid: '26', kind: 'novel'},
-  {key: 'novel_fanfic', label: '同人改编', path: 'art', tid: '27', kind: 'novel'},
-  {key: 'nightlife', label: '夜生活', path: 'art', tid: '54', kind: 'novel'},
-  {key: 'nightlife_th', label: '泰国夜生活', path: 'art', tid: '55', kind: 'novel'},
-  {key: 'movie', label: '影视', path: 'vod', tid: '45', kind: 'video'},
-  {key: 'movie_hot', label: '精彩电影', path: 'vod', tid: '46', kind: 'video'},
-  {key: 'drama_hot', label: '热门网剧', path: 'vod', tid: '47', kind: 'video'},
-  {key: 'variety', label: '热门综艺', path: 'vod', tid: '48', kind: 'video'},
-  {key: 'anime_hot', label: '热血动漫', path: 'vod', tid: '49', kind: 'video'},
-  {key: 'short_hot', label: '精彩短剧', path: 'vod', tid: '50', kind: 'video'},
-  {key: 'explain', label: '电影解说', path: 'vod', tid: '53', kind: 'video'},
-  {key: 'hongguo', label: '红果短剧', path: 'vod', tid: '51', kind: 'video'},
-  {key: 'oversea', label: '海外短剧', path: 'vod', tid: '52', kind: 'video'},
+  {key: 'video', label: '视频', path: 'vod', tid: '1', kind: 'video', subs: [
+    ['28', 'AI短剧'], ['10', '擦边短剧'], ['6', '国产视频'], ['7', '日本AV'], ['9', '欧美情色'], ['43', '韩国BJ'],
+  ]},
+  {key: 'anime', label: '动漫', path: 'vod', tid: '8', kind: 'video', subs: [
+    ['8', 'H动漫'], ['49', '热血动漫'],
+  ]},
+  {key: 'voice', label: '有声', path: 'vod', tid: '2', kind: 'video', subs: [
+    ['11', '有声小说'], ['12', '淫词艳曲'], ['13', '激情骚麦'],
+  ]},
+  {key: 'comic', label: '漫画', path: 'vod', tid: '4', kind: 'comic', subs: [
+    ['19', '韩国H漫'], ['20', '日本H漫'], ['21', '3D漫画'],
+  ]},
+  {key: 'gallery', label: '写真', path: 'vod', tid: '3', kind: 'comic', subs: [
+    ['14', '秀人系列'], ['16', '网红COS'], ['18', '各国套图'], ['44', 'AI绘图'], ['17', '内购私拍'], ['15', '机构套图'],
+  ]},
+  {key: 'novel', label: '小说', path: 'art', tid: '5', kind: 'novel', subs: [
+    ['22', '都市生活'], ['23', '学生校园'], ['24', '家庭乱伦'], ['25', '玄幻武侠'], ['26', '系统穿越'], ['27', '同人改编'],
+    ['54', '夜生活'], ['55', '泰国夜生活'],
+  ]},
+  {key: 'movie', label: '影视', path: 'vod', tid: '45', kind: 'video', subs: [
+    ['46', '精彩电影'], ['47', '热门网剧'], ['48', '热门综艺'], ['50', '精彩短剧'], ['53', '电影解说'], ['51', '红果短剧'], ['52', '海外短剧'],
+  ]},
 ];
 
 const LABEL_KIND = {};
-for (const feed of FEEDS) LABEL_KIND[feed.label] = feed.kind;
+for (const feed of FEEDS) {
+  LABEL_KIND[feed.label] = feed.kind;
+  for (const sub of feed.subs || []) LABEL_KIND[sub[1]] = feed.kind;
+}
+
+// 选中筛选里的子分类时，临时把 tid/path 换成该子分类，翻页与解析逻辑不变。
+function resolveFeed(feed, options) {
+  const pick = options && options.cat != null ? String(options.cat) : '';
+  if (!feed.subs || !pick || pick === 'all') return feed;
+  const sub = feed.subs.find(row => row[0] === pick);
+  if (!sub) return feed;
+  return {key: feed.key, label: sub[1], path: feed.path, tid: sub[0], kind: feed.kind};
+}
 
 // <mirror-core>
 // MacCMS / 苹果CMS 站点的共用线路核心。
@@ -552,7 +547,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.14',
+  version: '0.2.15',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -560,7 +555,7 @@ Park.register({
   color: '#E23B4E',
   language: 'zh',
   homepage: 'https://yeshex.com',
-  description: '夜社：按原站导航映射首页、视频、有声、写真、漫画、小说、夜生活、影视，支持阅读与原生播放',
+  description: '夜社：一级分类对齐站内导航（首页/视频/动漫/有声/漫画/写真/小说/影视），子分类进筛选，支持阅读与原生播放',
   domains: ['yeshex.com', 'yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd'],
   linkPatterns: ['(?:yeshex\\.com|yeshezy[0-9a-z.]*)/voddetail/(\\d+)\\.html', '(?:yeshex\\.com|yeshezy[0-9a-z.]*)/(artdetail-\\d+)\\.html'],
   idPattern: '^(?:artdetail-)?\\d+$',
@@ -582,10 +577,20 @@ Park.register({
     values: [{value: 'auto', label: '自动选择'}].concat(HOSTS.map(host => ({value: host, label: host.replace('https://', '')}))),
   }],
   onSettingsChanged() { resetMirrorState(); },
-  feeds: FEEDS.map(feed => ({key: feed.key, label: feed.label})),
+  feeds: FEEDS.map(feed => {
+    const row = {key: feed.key, label: feed.label};
+    if (feed.subs) {
+      row.options = [{
+        key: 'cat', label: '分类', type: 'select', default: 'all',
+        values: [{value: 'all', label: '全部'}].concat(feed.subs.map(sub => ({value: sub[0], label: sub[1]}))),
+      }];
+    }
+    return row;
+  }),
 
   async feed(key, request = {}) {
-    const feed = FEEDS.find(row => row.key === key) || FEEDS[0];
+    const base = FEEDS.find(row => row.key === key) || FEEDS[0];
+    const feed = resolveFeed(base, request.options);
     const page = Math.max(1, Math.floor(Number(request.page) || 1));
     const {html, host} = await fetchHtml(this, feedPath(feed, page));
     const doc = Park.html.parse(html);

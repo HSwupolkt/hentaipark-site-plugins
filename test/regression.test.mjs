@@ -660,6 +660,40 @@ test('夜社：真实首页 100+ 条目均能解析出封面和活动线路链�
   assert.ok(page.items.every(item => /^https:\/\/[^/]+\/(?:vod|art)detail/.test(item.url)));
 });
 
+test('夜社：一级分类 8 项对齐导航，子分类放进筛选并改走子类型页', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  assert.equal(same(def.feeds.map(feed => feed.label)), same(['首页', '视频', '动漫', '有声', '漫画', '写真', '小说', '影视']));
+  assert.equal(def.feeds[0].options, undefined, '首页不带筛选');
+  for (const feed of def.feeds.slice(1)) {
+    assert.equal(feed.options.length, 1, feed.label + ' 应有分类筛选');
+    const option = feed.options[0];
+    assert.equal(option.type, 'select');
+    assert.equal(option.default, 'all');
+    assert.equal(same(option.values[0]), same({value: 'all', label: '全部'}));
+    assert.ok(option.values.length >= 2, feed.label + ' 筛选应有子分类');
+  }
+  const anime = def.feeds.find(feed => feed.key === 'anime');
+  assert.equal(same(anime.options[0].values.map(row => row.label)), same(['全部', 'H动漫', '热血动漫']));
+
+  const listHtml = '<div class="modulemod"><div class="listwap"><div class="list">' +
+    '<a href="/voddetail/718734.html" title="测试条目" class="pic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.webp" />' +
+    '<span class="type">热血动漫</span><span class="time">共3集</span></a>' +
+    '<a href="/voddetail/718734.html" class="info"><div class="title">测试条目</div><div class="time">2026-12-13 11:12:42</div></a>' +
+    '</div></div></div>';
+  const ctx = Object.assign(ctxWith([{match: '/vodpath-marker/', body: listHtml}, {match: 'type/', body: listHtml}]), def);
+  const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '49'}});
+  assert.ok(ctx.seen[0].url.endsWith('/vodtype/49.html'), '动漫筛选热血动漫应取 /vodtype/49.html');
+  assert.equal(animePage.items.length, 1);
+
+  const novelCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
+  await def.feed.call(novelCtx, 'novel', {page: 2, options: {cat: '27'}});
+  assert.ok(novelCtx.seen[0].url.endsWith('/arttype/27-2.html'), '小说筛选同人改编翻页应取 /arttype/27-2.html');
+
+  const allCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
+  await def.feed.call(allCtx, 'video', {page: 1, options: {cat: 'all'}});
+  assert.ok(allCtx.seen[0].url.endsWith('/vodtype/1.html'), '筛选全部应回到一级类型页');
+});
+
 function same(value) { return JSON.stringify(value); }
 
 let failed = 0;
