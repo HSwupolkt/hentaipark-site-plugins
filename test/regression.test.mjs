@@ -690,7 +690,7 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async ()
     '<div><p><span>类型：</span><a href="/vodsearch/----%E9%87%8C%E7%95%AA---------.html">里番</a></p>' +
     '<p><span>时长：</span>19:45</p></div></div></div></div>';
   const listPage = readResearch('yeshe_anime_list.html');
-  const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_filter.html')}]), def);
+  const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_tongren.html')}]), def);
   const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '7'}});
   assert.ok(decodeURIComponent(ctx.seen[ctx.seen.length - 1].url).endsWith('/vodsearch/----同人动画---------.html'), '动漫细分走分类名筛选');
   const animeAll = Object.assign(ctxWith([{match: 'vodtype/8', body: listPage}]), def);

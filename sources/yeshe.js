@@ -463,6 +463,7 @@ function searchItem(host, row) {
     id: parsed.id,
     title: String(titleLink.getAttribute('title') || textOf(titleLink)).trim() || parsed.num,
     subtitle: [pick('类型'), pick('图片') || pick('章节') || pick('集数'), duration, pick('更新')].filter(Boolean).join(' · '),
+    classes: pick('类型'),
     cover,
     coverAspect: 0.75,
     mediaKind,
@@ -721,7 +722,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.28',
+  version: '0.2.31',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
