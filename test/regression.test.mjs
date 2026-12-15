@@ -769,9 +769,9 @@ test('夜社：动漫条目详情与播放走旧线路原有结构', async () =>
 test('夜社：新版前端可达时动漫按源站分类与排序展示', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
   const page = readResearch('yeshe_anime_front.html');
-  const ctx = Object.assign(ctxWith([{match: 'yeshex.com/type/1.html', body: page}]), def);
+  const ctx = Object.assign(ctxWith([{match: 'filter/1.html', body: page}]), def);
   const res = await def.feed.call(ctx, 'anime', {page: 1});
-  assert.equal(ctx.seen[ctx.seen.length - 1].url, 'https://yeshex.com/type/1.html');
+  assert.ok(ctx.seen[ctx.seen.length - 1].url.endsWith('/filter/1.html'));
   assert.equal(res.items.length, 30);
   assert.equal(res.items[0].id, '261626');
   assert.match(res.items[0].title, /トリニティアイドル/);
@@ -783,16 +783,16 @@ test('夜社：新版前端可达时动漫按源站分类与排序展示', async
 test('夜社：新版前端细分走 /filter/{id}.html 并翻页', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
   const page = readResearch('yeshe_anime_front.html');
-  const ctx = Object.assign(ctxWith([{match: 'yeshex.com/filter/32/page/2.html', body: page}]), def);
+  const ctx = Object.assign(ctxWith([{match: 'filter/32/page/2.html', body: page}]), def);
   const res = await def.feed.call(ctx, 'anime', {page: 2, options: {cat: '32'}});
-  assert.equal(ctx.seen[ctx.seen.length - 1].url, 'https://yeshex.com/filter/32/page/2.html');
+  assert.ok(ctx.seen[ctx.seen.length - 1].url.endsWith('/filter/32/page/2.html'));
   assert.equal(res.items.length, 30);
 });
 
 test('夜社：新版播放页可取动漫标题、封面与 m3u8', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
   const ctx = Object.assign(ctxWith([
-    {match: 'yeshex.com/play/261626/1/1.html', body: readResearch('yeshe_play_front.html')},
+    {match: 'play/261626/1/1.html', body: readResearch('yeshe_play_front.html')},
   ]), def);
   const detail = await def.detail.call(ctx, '261626');
   assert.match(detail.title, /トリニティアイドル/);
@@ -814,7 +814,7 @@ test('夜社：源站七份动漫页面均解析出 30 条并给出正确总数'
     ['33', 'yeshe_front_paomian.html', 582, '474763'],
   ];
   for (const [cat, file, total, firstId] of cases) {
-    const path = cat === 'all' ? 'yeshex.com/type/1.html' : 'yeshex.com/filter/' + cat + '.html';
+    const path = 'filter/' + (cat === 'all' ? '1' : cat) + '.html';
     const ctx = Object.assign(ctxWith([{match: path, body: readResearch(file)}]), def);
     const res = await def.feed.call(ctx, 'anime', {page: 1, options: {cat}});
     assert.equal(res.items.length, 30, file + ' 条目数');

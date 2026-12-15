@@ -14,7 +14,22 @@ const HOSTS = [
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
 // 站点有两套前端：新前端（导航含「动漫」，/type/、/filter/、/play/）只在 yeshex.com；
 // 旧前端在 yeshezy.* 线路。两套数据 ID 不通用，动漫以新版为准，读不到时回落旧版。
-const FRONT_HOST = 'https://yeshex.com';
+// 源站发布页（superyemi.github.io）给的官方备用线路，大陆可直连；
+// 这些线路会对 HTML 做一层 base64 包装，抓取后需要解包。
+const FRONT_HOSTS = [
+  'https://5wg796yd3mxu.fsjyjdoor.com',
+  'https://a47hrz5g8eyx.fsjyjdoor.com',
+  'https://whgr65eaxjz2.fsjyjdoor.com',
+  'https://pr892nq35vk7.fsjyjdoor.com',
+  'https://4rw83qhe7apz.huazhouren.net',
+  'https://7zajm4sdek5t.huazhouren.net',
+  'https://d5mh8gawpytq.huazhouren.net',
+  'https://akr8pgvw75c2.huazhouren.net',
+  'https://yeshex.com',
+];
+let frontHost = '';
+const FRONT_HOST_KEY = 'yeshe:front-host';
+const frontHostDown = new Map();
 const FRONT_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
@@ -346,7 +361,7 @@ function parsePager(doc, page) {
 // 带 q 的分类改用站点「按分类名筛选」路由：/vodsearch/----名称---------.html（第 N 页为 ----名称------N---）。
 function feedPath(route, page, q, filterId) {
   if (filterId) {
-    if (filterId === 'all') return page > 1 ? '/filter/1/page/' + page + '.html' : '/type/1.html';
+    if (filterId === 'all') return page > 1 ? '/filter/1/page/' + page + '.html' : '/filter/1.html';
     return page > 1 ? '/filter/' + filterId + '/page/' + page + '.html' : '/filter/' + filterId + '.html';
   }
   if (q) {
@@ -361,45 +376,66 @@ function feedPath(route, page, q, filterId) {
   return page > 1 ? base + id + '-' + page + '.html' : base + id + '.html';
 }
 
-// 优先顺序：旧版路由（线路可用、响应快）→ 新版路由兜底。
+// 备用线路会把整页 HTML 塞进 <script>var a="<base64>"</script>，浏览器靠 JS 解包。
+function unwrapFront(html) {
+  const hit = /var\s+a\s*=\s*"([A-Za-z0-9+/=]{200,})"/.exec(html);
+  if (!hit) return html;
+  try {
+    const bin = atob(hit[1]);
+    let out = '';
+    for (let i = 0; i < bin.length; i++) {
+      out += '%' + ('00' + bin.charCodeAt(i).toString(16)).slice(-2);
+    }
+    return decodeURIComponent(out);
+  } catch (error) {
+    return html;
+  }
+}
+
+// 新版前端：优先上次成功的线路，其次发布页给的备用线路，最后主站。
 async function fetchFront(app, path) {
-  const url = FRONT_HOST + path;
-  // 新版前端连不上时，10 分钟内直接走旧线路，避免每次翻页都等超时。
   let downUntil = frontDownUntil;
   if (app.store && typeof app.store.get === 'function') {
     downUntil = Math.max(downUntil, Number(app.store.get(FRONT_DOWN_KEY, 0) || 0));
   }
-  if (Date.now() < downUntil) throw Park.error('NETWORK', '新版前端暂不可用', {url});
-  let html = '';
+  if (Date.now() < downUntil) throw Park.error('NETWORK', '新版前端暂不可用', {url: path});
+
+  const order = [];
+  const stored = app.store && typeof app.store.get === 'function' ? String(app.store.get(FRONT_HOST_KEY, '') || '') : '';
+  for (const host of [stored, frontHost].concat(FRONT_HOSTS)) {
+    if (host && FRONT_HOSTS.indexOf(host) >= 0 && order.indexOf(host) < 0) order.push(host);
+  }
+
   let lastError = null;
-  // 新版前端在 Cloudflare 后面：先访问一次首页，让同一会话带上站点 Cookie。
-  if (!frontWarm) {
-    frontWarm = true;
+  for (const host of order) {
+    if (Date.now() < (frontHostDown.get(host) || 0)) continue;
+    const url = host + path;
     try {
-      await app.http.text(FRONT_HOST + '/', {timeout: 8000, headers: FRONT_HEADERS});
+      let html = await app.http.text(url, {
+        timeout: 15000,
+        headers: Object.assign({}, FRONT_HEADERS, {Referer: host + '/'}),
+      });
+      html = unwrapFront(html);
+      if (!html || html.length < 500) throw Park.error('PARSE', '页面为空', {url});
+      if (!/module-poster-item|player_aaaa/.test(html)) {
+        throw Park.error('PARSE', '新版页面结构异常', {url});
+      }
+      frontHost = host;
+      frontDownUntil = 0;
+      if (app.store && typeof app.store.set === 'function') {
+        app.store.set(FRONT_HOST_KEY, host);
+        app.store.set(FRONT_DOWN_KEY, 0);
+      }
+      return {html, host};
     } catch (error) {
-      // 首页失败不影响分类页本身。
+      lastError = error;
+      frontHostDown.set(host, Date.now() + 10 * 60 * 1000);
     }
   }
-  try {
-    html = await app.http.text(url, {timeout: 15000, headers: FRONT_HEADERS});
-  } catch (error) {
-    lastError = error;
-  }
-  if (!html || html.length < 500) {
-    frontDownUntil = Date.now() + FRONT_DOWN_TTL;
-    if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, frontDownUntil);
-    throw lastError && lastError.code ? lastError : Park.error('NETWORK', '分类页暂时无法读取', {url});
-  }
-  // 人机验证页、错误页也会返回 200，必须确认拿到的是新版页面结构，否则整段回落旧线路。
-  if (!/module-poster-item|player_aaaa/.test(html)) {
-    frontDownUntil = Date.now() + FRONT_DOWN_TTL;
-    if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, frontDownUntil);
-    throw Park.error('PARSE', '新版页面结构异常', {url});
-  }
-  frontDownUntil = 0;
-  if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, 0);
-  return {html, host: FRONT_HOST};
+
+  frontDownUntil = Date.now() + FRONT_DOWN_TTL;
+  if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, frontDownUntil);
+  throw lastError && lastError.code ? lastError : Park.error('NETWORK', '新版前端暂不可用', {url: path});
 }
 
 async function fetchFeedPage(app, feed, page) {
@@ -591,15 +627,15 @@ async function loadFront(app, id) {
   const url = String(data.url || '').trim();
   const episodes = url && formatOf(url) ? [{id: '1', title: '正片', url}] : [];
   return {
-    time: Date.now(), host: FRONT_HOST, module: 'vod', num: id, kind: 'video',
+    time: Date.now(), host: frontHost || FRONT_HOSTS[0], module: 'vod', num: id, kind: 'video',
     detail: {
       id,
       title: String(vod.vod_name || '').trim() || id,
       subtitle: String(vod.vod_class || '').split(',').slice(0, 2).join(' · '),
-      cover: imageUrl(FRONT_HOST, String(vod.vod_pic || '')),
+      cover: imageUrl(frontHost || FRONT_HOSTS[0], String(vod.vod_pic || '')),
       coverAspect: 0.75,
       mediaKind: 'video',
-      url: FRONT_HOST + '/play/' + id + '/1/1.html',
+      url: (frontHost || FRONT_HOSTS[0]) + '/play/' + id + '/1/1.html',
       chapters: null,
       singleChapterId: '_',
     },
@@ -722,7 +758,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.31',
+  version: '0.3.0',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -742,7 +778,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy.cc', referrerDomains: ['yeshex.com', 'yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
+  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy.cc', referrerDomains: ['yeshex.com','fsjyjdoor.com','huazhouren.net', 'yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
   defaultFeed: 'home',
   settings: [{
     key: 'mirror',
@@ -789,7 +825,7 @@ Park.register({
           cover: imageUrl(host, img ? String(img.getAttribute('src') || img.getAttribute('data-src') || '') : ''),
           coverAspect: 0.75,
           mediaKind: 'video',
-          url: FRONT_HOST + '/play/' + hit[1] + '/1/1.html',
+          url: (frontHost || FRONT_HOSTS[0]) + '/play/' + hit[1] + '/1/1.html',
           uploaded: dayOf(metas[0] || ''),
         };
         const dedupe = item.mediaKind + ':' + item.id;
