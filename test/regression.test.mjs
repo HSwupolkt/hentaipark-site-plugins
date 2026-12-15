@@ -692,10 +692,10 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async ()
   const listPage = readResearch('yeshe_anime_list.html');
   const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_filter.html')}]), def);
   const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '7'}});
-  assert.ok(decodeURIComponent(ctx.seen[0].url).endsWith('/vodsearch/----同人动画---------.html'), '动漫细分走分类名筛选');
+  assert.ok(decodeURIComponent(ctx.seen[ctx.seen.length - 1].url).endsWith('/vodsearch/----同人动画---------.html'), '动漫细分走分类名筛选');
   const animeAll = Object.assign(ctxWith([{match: 'vodtype/8', body: listPage}]), def);
   await def.feed.call(animeAll, 'anime', {page: 1});
-  assert.ok(animeAll.seen[0].url.endsWith('/vodtype/8.html'), '动漫全部走 H动漫类型页');
+  assert.ok(animeAll.seen[animeAll.seen.length - 1].url.endsWith('/vodtype/8.html'), '动漫全部走 H动漫类型页');
   assert.equal(animePage.items.length, 10);
   assert.ok(animePage.items[0].cover.startsWith('https://'), '封面走绝对地址');
 
@@ -723,8 +723,8 @@ test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由',
 
   const subCtx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_filter.html')}]), def);
   await def.feed.call(subCtx, 'anime', {page: 2, options: {cat: '32'}});
-  assert.ok(decodeURIComponent(subCtx.seen[0].url).endsWith('/vodsearch/----里番------2---.html'), '动漫子分类按名称筛选并翻页');
-  assert.equal(subCtx.seen.length, 1, '筛选页一次请求直达');
+  assert.ok(decodeURIComponent(subCtx.seen[subCtx.seen.length - 1].url).endsWith('/vodsearch/----里番------2---.html'), '动漫子分类按名称筛选并翻页');
+  assert.equal(subCtx.seen.length, 2, '前端失败后回落一次筛选请求');
 });
 
 test('夜社：动漫默认走旧线路 H动漫类型页，30 条/页', async () => {
@@ -732,7 +732,7 @@ test('夜社：动漫默认走旧线路 H动漫类型页，30 条/页', async ()
   const page = readResearch('yeshe_anime_list.html');
   const ctx = Object.assign(ctxWith([{match: 'vodtype/8.html', body: page}]), def);
   const res = await def.feed.call(ctx, 'anime', {page: 1});
-  assert.equal(ctx.seen[0].url, 'https://yeshezy.cc/vodtype/8.html');
+  assert.equal(ctx.seen[ctx.seen.length - 1].url, 'https://yeshezy.cc/vodtype/8.html');
   assert.equal(res.items.length, 30);
   assert.equal(res.items[0].id, '354399');
   assert.ok(res.items[0].url.startsWith('https://yeshezy.cc/voddetail/354399.html'));
@@ -745,7 +745,7 @@ test('夜社：动漫细分走站内分类名筛选，翻页带页码', async ()
   const page = readResearch('yeshe_anime_filter.html');
   const ctx = Object.assign(ctxWith([{match: 'vodsearch/', body: page}]), def);
   const res = await def.feed.call(ctx, 'anime', {page: 2, options: {cat: '32'}});
-  assert.equal(decodeURIComponent(ctx.seen[0].url), 'https://yeshezy.cc/vodsearch/----里番------2---.html');
+  assert.equal(decodeURIComponent(ctx.seen[ctx.seen.length - 1].url), 'https://yeshezy.cc/vodsearch/----里番------2---.html');
   assert.equal(res.items.length, 10);
   assert.ok(res.items[0].subtitle.includes('类型') === false);
   assert.match(res.items[0].subtitle, /动漫番剧|同人动画|动画卡通|3D动画|中文字幕/);
@@ -764,6 +764,42 @@ test('夜社：动漫条目详情与播放走旧线路原有结构', async () =>
   assert.ok(sources.length >= 1);
   assert.match(sources[0].url, /\.m3u8$/);
   assert.equal(sources[0].format, 'hls');
+});
+
+test('夜社：新版前端可达时动漫按源站分类与排序展示', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const page = readResearch('yeshe_anime_front.html');
+  const ctx = Object.assign(ctxWith([{match: 'yeshex.com/type/1.html', body: page}]), def);
+  const res = await def.feed.call(ctx, 'anime', {page: 1});
+  assert.equal(ctx.seen.length, 1);
+  assert.equal(res.items.length, 30);
+  assert.equal(res.items[0].id, '261626');
+  assert.match(res.items[0].title, /トリニティアイドル/);
+  assert.equal(res.items[0].subtitle.split(' · ')[0], '同人作品');
+  assert.equal(res.total, 16823);
+  assert.equal(res.hasNext, true);
+});
+
+test('夜社：新版前端细分走 /filter/{id}.html 并翻页', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const page = readResearch('yeshe_anime_front.html');
+  const ctx = Object.assign(ctxWith([{match: 'yeshex.com/filter/32/page/2.html', body: page}]), def);
+  const res = await def.feed.call(ctx, 'anime', {page: 2, options: {cat: '32'}});
+  assert.equal(ctx.seen[0].url, 'https://yeshex.com/filter/32/page/2.html');
+  assert.equal(res.items.length, 30);
+});
+
+test('夜社：新版播放页可取动漫标题、封面与 m3u8', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const ctx = Object.assign(ctxWith([
+    {match: 'yeshex.com/play/261626/1/1.html', body: readResearch('yeshe_play_front.html')},
+  ]), def);
+  const detail = await def.detail.call(ctx, '261626');
+  assert.match(detail.title, /トリニティアイドル/);
+  assert.ok(detail.cover.startsWith('https://'));
+  const sources = await def.videos.call(ctx, '261626');
+  assert.ok(sources.length >= 1);
+  assert.match(sources[0].url, /\.m3u8$/);
 });
 
 function same(value) { return JSON.stringify(value); }
