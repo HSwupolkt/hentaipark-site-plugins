@@ -31,10 +31,10 @@ const FEEDS = [
     {id: '14', label: '欧美无码', legacy: 'vod/9'},
     {id: '35', label: '韩国BJ', legacy: 'vod/43'},
   ]},
-  // 新版前端的「动漫」在可达线路上没有对应类型页，改用站点自带的「按分类名筛选」路由
-  // （/vodsearch/----名称---------）。注意不能筛「动漫」这个大类：它混的是采集自别站的日韩/国产动漫，
-  // 只有下列 6 个细分名命中站点自有片源（封面都在 vods3.ejhx7q0rrrnhamudki.com），因此不给「全部」。
-  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', defaultCat: '7', subs: [
+  // 老站只有 H动漫（tid 8）一个动漫类型页，动漫的 6 个细分只以「分类名」存在。
+  // 「全部」= 真类型页 /vodtype/8.html（30 条/页，和其它分类同构）；
+  // 选细分时改走站点的分类名筛选（/vodsearch/----名称---------，10 条/页，封面均为站点自有图床）。
+  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', subs: [
     {id: '7', label: '同人作品', q: '同人动画'},
     {id: '8', label: '动画卡通', q: '动画卡通'},
     {id: '10', label: '3D动漫', q: '3D动画'},
@@ -611,7 +611,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.20',
+  version: '0.2.21',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
