@@ -682,16 +682,17 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选并走新�
     '</div></div></div>';
   const ctx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
   const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '32'}});
-  assert.ok(ctx.seen[0].url.endsWith('/type/32.html'), '动漫筛选里番应取 /type/32.html');
+  assert.equal(ctx.seen[0].url, 'https://yeshex.com/type/32.html');
   assert.equal(animePage.items.length, 1);
+  assert.ok(animePage.items[0].cover.startsWith('https://'), '封面走绝对地址');
 
   const novelCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
   await def.feed.call(novelCtx, 'novel', {page: 2, options: {cat: '30'}});
-  assert.ok(novelCtx.seen[0].url.endsWith('/ntype/30-2.html'), '小说筛选同人改编翻页应取 /ntype/30-2.html');
+  assert.ok(novelCtx.seen[0].url.endsWith('/arttype/27-2.html'), '小说优先走旧版路由，翻页取 /arttype/27-2.html');
 
   const allCtx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
   await def.feed.call(allCtx, 'video', {page: 1, options: {cat: 'all'}});
-  assert.ok(allCtx.seen[0].url.endsWith('/type/2.html'), '筛选全部应回到一级类型页');
+  assert.ok(allCtx.seen[0].url.endsWith('/vodtype/1.html'), '筛选全部应回到一级类型页');
 });
 
 test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由', async () => {
@@ -703,10 +704,15 @@ test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由',
     '</div></div></div>';
   const ctx = Object.assign(ctxWith([{match: '/vodtype/28.html', body: listHtml}]), def);
   const page = await def.feed.call(ctx, 'video', {page: 1, options: {cat: '13'}});
-  assert.ok(ctx.seen[0].url.endsWith('/type/13.html'), '先尝试新版路由');
-  assert.ok(ctx.seen.some(row => row.url.endsWith('/vodtype/28.html')), '新版 404 后回到旧版路由');
+  assert.ok(ctx.seen[0].url.endsWith('/vodtype/28.html'), '视频子分类优先走旧版路由');
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].mediaKind, 'video');
+
+  const animeCtx = Object.assign(ctxWith([{match: '/vodtype/8.html', body: listHtml}]), def);
+  const anime = await def.feed.call(animeCtx, 'anime', {page: 1});
+  assert.ok(animeCtx.seen[0].url.startsWith('https://yeshex.com/type/1.html'), '动漫先试新版前端');
+  assert.ok(animeCtx.seen.some(row => row.url.endsWith('/vodtype/8.html')), '新版前端不可用时回落到旧线路');
+  assert.equal(anime.items.length, 1);
 });
 
 function same(value) { return JSON.stringify(value); }
