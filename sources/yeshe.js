@@ -357,6 +357,10 @@ async function fetchFront(app, path) {
     throw error && error.code ? error : Park.error('NETWORK', '分类页暂时无法读取', {url});
   }
   if (!html || html.length < 500) throw Park.error('NETWORK', '分类页暂时无法读取', {url});
+  // 人机验证页、错误页也会返回 200，必须确认拿到的是新版页面结构，否则整段回落旧线路。
+  if (!/module-poster-item|player_aaaa/.test(html)) {
+    throw Park.error('PARSE', '新版页面结构异常', {url});
+  }
   return {html, host: FRONT_HOST};
 }
 
@@ -679,7 +683,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.24',
+  version: '0.2.25',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
