@@ -724,7 +724,7 @@ test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由',
   const subCtx = Object.assign(ctxWith([{match: 'vodsearch/', body: readResearch('yeshe_anime_filter.html')}]), def);
   await def.feed.call(subCtx, 'anime', {page: 2, options: {cat: '32'}});
   assert.ok(decodeURIComponent(subCtx.seen[subCtx.seen.length - 1].url).endsWith('/vodsearch/----里番------2---.html'), '动漫子分类按名称筛选并翻页');
-  assert.equal(subCtx.seen.length, 2, '前端失败后回落一次筛选请求');
+  assert.ok(subCtx.seen.filter(row => row.url.includes('vodsearch/')).length === 1, '前端失败后回落一次筛选请求');
 });
 
 test('夜社：动漫默认走旧线路 H动漫类型页，30 条/页', async () => {
@@ -771,7 +771,7 @@ test('夜社：新版前端可达时动漫按源站分类与排序展示', async
   const page = readResearch('yeshe_anime_front.html');
   const ctx = Object.assign(ctxWith([{match: 'yeshex.com/type/1.html', body: page}]), def);
   const res = await def.feed.call(ctx, 'anime', {page: 1});
-  assert.equal(ctx.seen.length, 1);
+  assert.equal(ctx.seen[ctx.seen.length - 1].url, 'https://yeshex.com/type/1.html');
   assert.equal(res.items.length, 30);
   assert.equal(res.items[0].id, '261626');
   assert.match(res.items[0].title, /トリニティアイドル/);
@@ -785,7 +785,7 @@ test('夜社：新版前端细分走 /filter/{id}.html 并翻页', async () => {
   const page = readResearch('yeshe_anime_front.html');
   const ctx = Object.assign(ctxWith([{match: 'yeshex.com/filter/32/page/2.html', body: page}]), def);
   const res = await def.feed.call(ctx, 'anime', {page: 2, options: {cat: '32'}});
-  assert.equal(ctx.seen[0].url, 'https://yeshex.com/filter/32/page/2.html');
+  assert.equal(ctx.seen[ctx.seen.length - 1].url, 'https://yeshex.com/filter/32/page/2.html');
   assert.equal(res.items.length, 30);
 });
 

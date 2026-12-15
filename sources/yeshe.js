@@ -17,10 +17,24 @@ const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like G
 const FRONT_HOST = 'https://yeshex.com';
 const FRONT_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
   'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+  'Cache-Control': 'no-cache',
+  'Pragma': 'no-cache',
   'Referer': 'https://yeshex.com/',
+  'Sec-Fetch-Dest': 'document',
+  'Sec-Fetch-Mode': 'navigate',
+  'Sec-Fetch-Site': 'same-origin',
+  'Sec-Fetch-User': '?1',
+  'Upgrade-Insecure-Requests': '1',
+  'sec-ch-ua': '"Chromium";v="131", "Not_A Brand";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
 };
+let frontWarm = false;
+let frontDownUntil = 0;
+const FRONT_DOWN_KEY = 'yeshe:front-down';
+const FRONT_DOWN_TTL = 6 * 60 * 60 * 1000;
 const TTL = 10 * 60 * 1000;
 const LIMIT = 48;
 // 夜社新图床 vods3.* / pic3.* 的源站会间歇性返回 503；仅对这些图片域走图片代理，
@@ -350,17 +364,41 @@ function feedPath(route, page, q, filterId) {
 // 优先顺序：旧版路由（线路可用、响应快）→ 新版路由兜底。
 async function fetchFront(app, path) {
   const url = FRONT_HOST + path;
-  let html = '';
-  try {
-    html = await app.http.text(url, {timeout: 20000, headers: FRONT_HEADERS});
-  } catch (error) {
-    throw error && error.code ? error : Park.error('NETWORK', '分类页暂时无法读取', {url});
+  // 新版前端连不上时，10 分钟内直接走旧线路，避免每次翻页都等超时。
+  let downUntil = frontDownUntil;
+  if (app.store && typeof app.store.get === 'function') {
+    downUntil = Math.max(downUntil, Number(app.store.get(FRONT_DOWN_KEY, 0) || 0));
   }
-  if (!html || html.length < 500) throw Park.error('NETWORK', '分类页暂时无法读取', {url});
+  if (Date.now() < downUntil) throw Park.error('NETWORK', '新版前端暂不可用', {url});
+  let html = '';
+  let lastError = null;
+  // 新版前端在 Cloudflare 后面：先访问一次首页，让同一会话带上站点 Cookie。
+  if (!frontWarm) {
+    frontWarm = true;
+    try {
+      await app.http.text(FRONT_HOST + '/', {timeout: 8000, headers: FRONT_HEADERS});
+    } catch (error) {
+      // 首页失败不影响分类页本身。
+    }
+  }
+  try {
+    html = await app.http.text(url, {timeout: 15000, headers: FRONT_HEADERS});
+  } catch (error) {
+    lastError = error;
+  }
+  if (!html || html.length < 500) {
+    frontDownUntil = Date.now() + FRONT_DOWN_TTL;
+    if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, frontDownUntil);
+    throw lastError && lastError.code ? lastError : Park.error('NETWORK', '分类页暂时无法读取', {url});
+  }
   // 人机验证页、错误页也会返回 200，必须确认拿到的是新版页面结构，否则整段回落旧线路。
   if (!/module-poster-item|player_aaaa/.test(html)) {
+    frontDownUntil = Date.now() + FRONT_DOWN_TTL;
+    if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, frontDownUntil);
     throw Park.error('PARSE', '新版页面结构异常', {url});
   }
+  frontDownUntil = 0;
+  if (app.store && typeof app.store.set === 'function') app.store.set(FRONT_DOWN_KEY, 0);
   return {html, host: FRONT_HOST};
 }
 
@@ -683,7 +721,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.25',
+  version: '0.2.28',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
