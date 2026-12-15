@@ -823,6 +823,21 @@ test('夜社：源站七份动漫页面均解析出 30 条并给出正确总数'
   }
 });
 
+test('夜社：发布页换了备用线路后能自动发现新域名', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const page = readResearch('yeshe_front_all.html');
+  const pub = '<html><body><a href="https://newline.example.com/">优化线路 1</a>' +
+    '<a href="https://yeshex.com/">主站</a></body></html>';
+  const ctx = Object.assign(ctxWith([
+    {match: 'superyemi.github.io', body: pub},
+    {match: 'newline.example.com/filter/1.html', body: page},
+  ]), def);
+  const res = await def.feed.call(ctx, 'anime', {page: 1});
+  assert.equal(res.items.length, 30);
+  assert.equal(res.items[0].id, '261626');
+  assert.ok(ctx.seen.some(row => row.url.indexOf('newline.example.com/filter/1.html') >= 0));
+});
+
 function same(value) { return JSON.stringify(value); }
 
 let failed = 0;

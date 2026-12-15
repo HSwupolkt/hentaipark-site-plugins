@@ -29,6 +29,11 @@ const FRONT_HOSTS = [
 ];
 let frontHost = '';
 const FRONT_HOST_KEY = 'yeshe:front-host';
+const FRONT_LIST_KEY = 'yeshe:front-hosts';
+const FRONT_LIST_TTL = 6 * 60 * 60 * 1000;
+const PUB_PAGE = 'https://superyemi.github.io/';
+let frontHosts = FRONT_HOSTS.slice();
+let frontHostsAt = 0;
 const frontHostDown = new Map();
 const FRONT_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
@@ -392,7 +397,55 @@ function unwrapFront(html) {
   }
 }
 
-// 新版前端：优先上次成功的线路，其次发布页给的备用线路，最后主站。
+function readCachedHosts(app) {
+  if (!app.store || typeof app.store.get !== 'function') return;
+  try {
+    const data = JSON.parse(String(app.store.get(FRONT_LIST_KEY, '') || ''));
+    if (data && Array.isArray(data.list) && data.list.length && Date.now() - Number(data.at || 0) < FRONT_LIST_TTL) {
+      frontHosts = data.list.concat(FRONT_HOSTS.filter(host => data.list.indexOf(host) < 0));
+      frontHostsAt = Number(data.at || 0);
+    }
+  } catch (error) {
+    // 缓存损坏就重新发现。
+  }
+}
+
+// 发布页会不定期换备用域名，这里按页面上的「优化线路 / 主站」链接重新发现。
+async function refreshFrontHosts(app) {
+  try {
+    const html = await app.http.text(PUB_PAGE, {timeout: 12000, headers: FRONT_HEADERS});
+    const doc = Park.html.parse(html);
+    const found = [];
+    doc.querySelectorAll('a').forEach(node => {
+      const href = String(node.getAttribute('href') || '');
+      if (!/^https:\/\//i.test(href)) return;
+      if (!/优化线路|主站|备用/.test(textOf(node))) return;
+      const host = (/^https:\/\/([^\/]+)/.exec(href) || [])[1];
+      if (!host) return;
+      const base = 'https://' + host;
+      if (found.indexOf(base) < 0 && base !== PUB_PAGE.replace(/\/$/, '')) found.push(base);
+    });
+    if (found.length) {
+      frontHosts = found.concat(FRONT_HOSTS.filter(host => found.indexOf(host) < 0));
+      frontHostsAt = Date.now();
+      if (app.store && typeof app.store.set === 'function') {
+        app.store.set(FRONT_LIST_KEY, JSON.stringify({list: frontHosts, at: frontHostsAt}));
+      }
+      return true;
+    }
+  } catch (error) {
+    // 发布页打不开就继续用内置线路。
+  }
+  return false;
+}
+
+async function ensureFrontHosts(app, force) {
+  if (!frontHostsAt) readCachedHosts(app);
+  if (!force && frontHostsAt && Date.now() - frontHostsAt < FRONT_LIST_TTL) return;
+  await refreshFrontHosts(app);
+}
+
+// 新版前端：优先上次成功的线路，其次发布页发现的线路，最后内置主站。
 async function fetchFront(app, path) {
   let downUntil = frontDownUntil;
   if (app.store && typeof app.store.get === 'function') {
@@ -400,14 +453,20 @@ async function fetchFront(app, path) {
   }
   if (Date.now() < downUntil) throw Park.error('NETWORK', '新版前端暂不可用', {url: path});
 
-  const order = [];
+  await ensureFrontHosts(app, false);
   const stored = app.store && typeof app.store.get === 'function' ? String(app.store.get(FRONT_HOST_KEY, '') || '') : '';
-  for (const host of [stored, frontHost].concat(FRONT_HOSTS)) {
-    if (host && FRONT_HOSTS.indexOf(host) >= 0 && order.indexOf(host) < 0) order.push(host);
-  }
+  const buildOrder = () => {
+    const list = [];
+    for (const host of [stored, frontHost].concat(frontHosts)) {
+      if (host && list.indexOf(host) < 0) list.push(host);
+    }
+    return list;
+  };
 
+  let order = buildOrder();
   let lastError = null;
-  for (const host of order) {
+  for (let round = 0; round < 2; round++) {
+    for (const host of order) {
     if (Date.now() < (frontHostDown.get(host) || 0)) continue;
     const url = host + path;
     try {
@@ -428,9 +487,16 @@ async function fetchFront(app, path) {
       }
       return {html, host};
     } catch (error) {
-      lastError = error;
-      frontHostDown.set(host, Date.now() + 10 * 60 * 1000);
+        lastError = error;
+        frontHostDown.set(host, Date.now() + 10 * 60 * 1000);
+      }
     }
+    // 所有线路都失败：刷新一次发布页，换上新地址再试一轮。
+    if (round === 0 && await refreshFrontHosts(app)) {
+      order = buildOrder();
+      continue;
+    }
+    break;
   }
 
   frontDownUntil = Date.now() + FRONT_DOWN_TTL;
@@ -758,7 +824,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.3.0',
+  version: '0.3.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
