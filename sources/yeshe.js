@@ -12,8 +12,6 @@ const HOSTS = [
   'https://yeshezy.cfd',
 ];
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
-// 站点另一套前端（导航含「动漫」）只在这个域名下提供 /type/、/ntype/ 路由，且只对国内线路开放。
-const FRONT_HOST = 'https://yeshex.com';
 const TTL = 10 * 60 * 1000;
 const LIMIT = 48;
 // 夜社新图床 vods3.* / pic3.* 的源站会间歇性返回 503；仅对这些图片域走图片代理，
@@ -33,14 +31,9 @@ const FEEDS = [
     {id: '14', label: '欧美无码', legacy: 'vod/9'},
     {id: '35', label: '韩国BJ', legacy: 'vod/43'},
   ]},
-  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', front: true, kind: 'video', subs: [
-    {id: '7', label: '同人作品'},
-    {id: '8', label: '动画卡通'},
-    {id: '10', label: '3D动漫'},
-    {id: '9', label: '中文动漫'},
-    {id: '32', label: '里番'},
-    {id: '33', label: '泡面番'},
-  ]},
+  // 新版导航里「动漫」下的 6 个子分类只存在于 yeshex.com 那套前端，各线路实测都打不开内容，
+  // 因此这里只保留「动漫」一个入口，落到旧版 H动漫 分类，不再列 6 个子分类，避免点了报错。
+  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video'},
   {key: 'voice', label: '有声', route: 'type/3', legacy: 'vod/2', kind: 'video', subs: [
     {id: '15', label: '有声小说', legacy: 'vod/11'},
     {id: '16', label: '淫词艳曲', legacy: 'vod/12'},
@@ -87,13 +80,12 @@ for (const feed of FEEDS) {
 function resolveFeed(feed, options) {
   const pick = options && options.cat != null ? String(options.cat) : '';
   const sub = pick && pick !== 'all' && feed.subs ? feed.subs.find(row => row.id === pick) : null;
-  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, front: feed.front, kind: feed.kind};
+  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, kind: feed.kind};
   return {
     key: feed.key,
     label: sub.label,
     route: feed.route.split('/')[0] + '/' + sub.id,
     legacy: sub.legacy || '',
-    front: feed.front,
     kind: feed.kind,
   };
 }
@@ -326,25 +318,12 @@ function feedPath(route, page) {
   return page > 1 ? base + id + '-' + page + '.html' : base + id + '.html';
 }
 
-async function fetchFront(app, path) {
-  const url = FRONT_HOST + path;
-  let html = '';
-  try {
-    html = await app.http.text(url, {timeout: 20000, headers: MIRROR_HEADERS});
-  } catch (error) {
-    throw error && error.code ? error : Park.error('NETWORK', '分类页暂时无法读取', {url});
-  }
-  if (!html || html.length < 200) throw Park.error('NETWORK', '分类页暂时无法读取', {url});
-  return {html, host: FRONT_HOST};
-}
-
-// 优先顺序：新版前端（仅动漫）→ 旧版路由（线路可用、响应快）→ 新版路由兜底。
+// 优先顺序：旧版路由（线路可用、响应快）→ 新版路由兜底。
 async function fetchFeedPage(app, feed, page) {
   if (!feed.route) return fetchHtml(app, '/');
   const attempts = [];
-  if (feed.front) attempts.push(() => fetchFront(app, feedPath(feed.route, page)));
   if (feed.legacy) attempts.push(() => fetchHtml(app, feedPath(feed.legacy, page)));
-  if (!feed.front) attempts.push(() => fetchHtml(app, feedPath(feed.route, page)));
+  attempts.push(() => fetchHtml(app, feedPath(feed.route, page)));
   let lastError = null;
   for (const attempt of attempts) {
     try {
@@ -353,7 +332,6 @@ async function fetchFeedPage(app, feed, page) {
       lastError = error;
     }
   }
-  if (feed.front && !feed.legacy) throw Park.error('NETWORK', '该分类只在站点新版前端（yeshex.com）提供，当前线路没有');
   throw lastError || Park.error('NETWORK', '分类页暂时无法读取');
 }
 
@@ -617,7 +595,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.17',
+  version: '0.2.18',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',

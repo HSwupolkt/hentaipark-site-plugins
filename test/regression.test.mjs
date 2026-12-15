@@ -660,11 +660,12 @@ test('夜社：真实首页 100+ 条目均能解析出封面和活动线路链�
   assert.ok(page.items.every(item => /^https:\/\/[^/]+\/(?:vod|art)detail/.test(item.url)));
 });
 
-test('夜社：一级分类 8 项对齐导航，子分类放进筛选并走新版路由', async () => {
+test('夜社：一级分类 8 项对齐导航，子分类放进筛选', async () => {
   const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
   assert.equal(same(def.feeds.map(feed => feed.label)), same(['首页', '视频', '动漫', '有声', '漫画', '写真', '小说', '影视']));
   assert.equal(def.feeds[0].options, undefined, '首页不带筛选');
   for (const feed of def.feeds.slice(1)) {
+    if (feed.key === 'anime') continue;
     assert.equal(feed.options.length, 1, feed.label + ' 应有分类筛选');
     const option = feed.options[0];
     assert.equal(option.type, 'select');
@@ -673,7 +674,7 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选并走新�
     assert.ok(option.values.length >= 2, feed.label + ' 筛选应有子分类');
   }
   const anime = def.feeds.find(feed => feed.key === 'anime');
-  assert.equal(same(anime.options[0].values.map(row => row.label)), same(['全部', '同人作品', '动画卡通', '3D动漫', '中文动漫', '里番', '泡面番']));
+  assert.equal(anime.options, undefined, '动漫没有可用的子分类，不挂筛选');
 
   const listHtml = '<div class="modulemod"><div class="listwap"><div class="list">' +
     '<a href="/voddetail/718734.html" title="测试条目" class="pic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/a.webp" />' +
@@ -681,8 +682,8 @@ test('夜社：一级分类 8 项对齐导航，子分类放进筛选并走新�
     '<a href="/voddetail/718734.html" class="info"><div class="title">测试条目</div><div class="time">2026-12-13 11:12:42</div></a>' +
     '</div></div></div>';
   const ctx = Object.assign(ctxWith([{match: 'type/', body: listHtml}]), def);
-  const animePage = await def.feed.call(ctx, 'anime', {page: 1, options: {cat: '32'}});
-  assert.equal(ctx.seen[0].url, 'https://yeshex.com/type/32.html');
+  const animePage = await def.feed.call(ctx, 'anime', {page: 1});
+  assert.ok(ctx.seen[0].url.endsWith('/vodtype/8.html'), '动漫落到旧版 H动漫 分类');
   assert.equal(animePage.items.length, 1);
   assert.ok(animePage.items[0].cover.startsWith('https://'), '封面走绝对地址');
 
@@ -710,8 +711,7 @@ test('夜社：新版 /type/ 路由 404 时自动回落旧版 /vodtype/ 路由',
 
   const animeCtx = Object.assign(ctxWith([{match: '/vodtype/8.html', body: listHtml}]), def);
   const anime = await def.feed.call(animeCtx, 'anime', {page: 1});
-  assert.ok(animeCtx.seen[0].url.startsWith('https://yeshex.com/type/1.html'), '动漫先试新版前端');
-  assert.ok(animeCtx.seen.some(row => row.url.endsWith('/vodtype/8.html')), '新版前端不可用时回落到旧线路');
+  assert.ok(animeCtx.seen[0].url.endsWith('/vodtype/8.html'), '动漫直接用旧线路');
   assert.equal(anime.items.length, 1);
 });
 
