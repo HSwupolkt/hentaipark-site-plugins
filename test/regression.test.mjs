@@ -802,6 +802,27 @@ test('夜社：新版播放页可取动漫标题、封面与 m3u8', async () => 
   assert.match(sources[0].url, /\.m3u8$/);
 });
 
+test('夜社：源站七份动漫页面均解析出 30 条并给出正确总数', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const cases = [
+    ['all', 'yeshe_front_all.html', 16823, '261626'],
+    ['7', 'yeshe_front_tongren.html', 6396, '261626'],
+    ['8', 'yeshe_front_katon.html', 1706, '463450'],
+    ['10', 'yeshe_front_3d.html', 3690, '264537'],
+    ['9', 'yeshe_front_zhongwen.html', 1554, '257486'],
+    ['32', 'yeshe_front_lifan.html', 2895, '275531'],
+    ['33', 'yeshe_front_paomian.html', 582, '474763'],
+  ];
+  for (const [cat, file, total, firstId] of cases) {
+    const path = cat === 'all' ? 'yeshex.com/type/1.html' : 'yeshex.com/filter/' + cat + '.html';
+    const ctx = Object.assign(ctxWith([{match: path, body: readResearch(file)}]), def);
+    const res = await def.feed.call(ctx, 'anime', {page: 1, options: {cat}});
+    assert.equal(res.items.length, 30, file + ' 条目数');
+    assert.equal(res.total, total, file + ' 总数');
+    assert.equal(res.items[0].id, firstId, file + ' 首条');
+  }
+});
+
 function same(value) { return JSON.stringify(value); }
 
 let failed = 0;
