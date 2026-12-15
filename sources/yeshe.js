@@ -841,7 +841,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.4.0',
+  version: '0.4.1',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -906,7 +906,7 @@ Park.register({
           title,
           subtitle: [textOf(node.querySelector('.type')), textOf(node.querySelector('.time')) || metas[0]].filter(Boolean).join(' · '),
           cover: imageUrl(host, img ? String(img.getAttribute('src') || img.getAttribute('data-src') || '') : ''),
-          coverAspect: 0.75,
+          coverAspect: 16 / 9,
           mediaKind: 'video',
           url: (frontHost || FRONT_HOSTS[0]) + '/play/' + hit[1] + '/1/1.html',
           uploaded: dayOf(metas[0] || ''),

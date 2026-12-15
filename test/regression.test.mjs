@@ -749,6 +749,7 @@ test('夜社：新版前端可达时动漫按源站分类与排序展示', async
   assert.equal(res.items[0].id, '261626');
   assert.match(res.items[0].title, /トリニティアイドル/);
   assert.equal(res.items[0].subtitle.split(' · ')[0], '同人作品');
+  assert.equal(res.items[0].coverAspect, 16 / 9, '动漫封面按源站 16:9 卡片展示');
   assert.equal(res.total, 16823);
   assert.equal(res.hasNext, true);
 });
