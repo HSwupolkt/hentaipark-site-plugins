@@ -12,12 +12,15 @@ const HOSTS = [
   'https://yeshezy.cfd',
 ];
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36';
+// 站点另一套前端（导航含「动漫」）只在 yeshex.com 提供 /type/、/filter/、/play/ 路由。
+// 两套前端的作品 ID 不通用（同一部片：新版 261626、旧版 353663），动漫必须整套走这里。
+const FRONT_HOST = 'https://yeshex.com';
 const TTL = 10 * 60 * 1000;
 const LIMIT = 48;
 // 夜社新图床 vods3.* / pic3.* 的源站会间歇性返回 503；仅对这些图片域走图片代理，
 // 详情页封面和视频直链仍保持原站地址，避免把播放地址也代理掉。
 const IMAGE_PROXY = 'https://wsrv.nl/?url=';
-const IMAGE_PROXY_HOSTS = /(?:^|\.)(?:ejhx7q0rrrnhamudki\.com|yzzyimg\.online)$/i;
+const IMAGE_PROXY_HOSTS = /(?:^|\.)(?:ejhx7q0rrrnhamudki\.com|wztswx5izri7ulks1e\.com|yzzyimg\.online)$/i;
 
 // 一级分类照站内导航（F12 的 ul.navs）：首页 / 视频 / 动漫 / 有声 / 漫画 / 写真 / 小说 / 影视。
 // 二级子分类不占一级位置，放进该分类的「分类」筛选里。
@@ -31,16 +34,15 @@ const FEEDS = [
     {id: '14', label: '欧美无码', legacy: 'vod/9'},
     {id: '35', label: '韩国BJ', legacy: 'vod/43'},
   ]},
-  // 老站只有 H动漫（tid 8）一个动漫类型页，动漫的 6 个细分只以「分类名」存在。
-  // 「全部」= 真类型页 /vodtype/8.html（30 条/页，和其它分类同构）；
-  // 选细分时改走站点的分类名筛选（/vodsearch/----名称---------，10 条/页，封面均为站点自有图床）。
-  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', subs: [
-    {id: '7', label: '同人作品', q: '同人动画'},
-    {id: '8', label: '动画卡通', q: '动画卡通'},
-    {id: '10', label: '3D动漫', q: '3D动画'},
-    {id: '9', label: '中文动漫', q: '中文字幕'},
-    {id: '32', label: '里番', q: '里番'},
-    {id: '33', label: '泡面番', q: '泡面番'},
+  // 动漫整套走新版前端：列表 /type/1.html、细分 /filter/{id}.html、翻页 /filter/{id}/page/{n}.html，
+  // 每页 30 条、共 1.68 万条，和其它分类同构；取不到时回落旧线路的 H动漫。
+  {key: 'anime', label: '动漫', route: 'type/1', legacy: 'vod/8', kind: 'video', front: true, subs: [
+    {id: '7', label: '同人作品'},
+    {id: '8', label: '动画卡通'},
+    {id: '10', label: '3D动漫'},
+    {id: '9', label: '中文动漫'},
+    {id: '32', label: '里番'},
+    {id: '33', label: '泡面番'},
   ]},
   {key: 'voice', label: '有声', route: 'type/3', legacy: 'vod/2', kind: 'video', subs: [
     {id: '15', label: '有声小说', legacy: 'vod/11'},
@@ -89,13 +91,15 @@ function resolveFeed(feed, options) {
   const picked = options && options.cat != null ? String(options.cat) : '';
   const pick = picked || feed.defaultCat || '';
   const sub = pick && pick !== 'all' && feed.subs ? feed.subs.find(row => row.id === pick) : null;
-  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, q: feed.q, kind: feed.kind};
+  if (!sub) return {key: feed.key, label: feed.label, route: feed.route, legacy: feed.legacy, q: feed.q, front: feed.front, kind: feed.kind};
   return {
     key: feed.key,
     label: sub.label,
     route: feed.route.split('/')[0] + '/' + sub.id,
     legacy: sub.legacy || '',
     q: sub.q || '',
+    front: feed.front,
+    filterId: sub.id,
     kind: feed.kind,
   };
 }
@@ -320,7 +324,11 @@ function parsePager(doc, page) {
 
 // route 形如 'type/2'、'ntype/6'、'vod/1'、'art/5'，分别落到 /type/、/ntype/、/vodtype/、/arttype/。
 // 带 q 的分类改用站点「按分类名筛选」路由：/vodsearch/----名称---------.html（第 N 页为 ----名称------N---）。
-function feedPath(route, page, q) {
+function feedPath(route, page, q, filterId) {
+  if (filterId) {
+    if (filterId === 'all') return page > 1 ? '/filter/1/page/' + page + '.html' : '/type/1.html';
+    return page > 1 ? '/filter/' + filterId + '/page/' + page + '.html' : '/filter/' + filterId + '.html';
+  }
   if (q) {
     const enc = encodeURIComponent(q);
     return page > 1 ? '/vodsearch/----' + enc + '------' + page + '---.html' : '/vodsearch/----' + enc + '---------.html';
@@ -333,11 +341,24 @@ function feedPath(route, page, q) {
   return page > 1 ? base + id + '-' + page + '.html' : base + id + '.html';
 }
 
-// 优先顺序：旧版路由（线路可用、响应快）→ 新版路由兜底。
+async function fetchFront(app, path) {
+  const url = FRONT_HOST + path;
+  let html = '';
+  try {
+    html = await app.http.text(url, {timeout: 20000, headers: MIRROR_HEADERS});
+  } catch (error) {
+    throw error && error.code ? error : Park.error('NETWORK', '分类页暂时无法读取', {url});
+  }
+  if (!html || html.length < 500) throw Park.error('NETWORK', '分类页暂时无法读取', {url});
+  return {html, host: FRONT_HOST};
+}
+
+// 优先顺序：新版前端（动漫）→ 旧版路由（线路可用、响应快）→ 新版路由兜底。
 async function fetchFeedPage(app, feed, page) {
   if (feed.q) return fetchHtml(app, feedPath(feed.route, page, feed.q));
   if (!feed.route) return fetchHtml(app, '/');
   const attempts = [];
+  if (feed.front) attempts.push(() => fetchFront(app, feedPath(feed.route, page, '', feed.filterId || 'all')));
   if (feed.legacy) attempts.push(() => fetchHtml(app, feedPath(feed.legacy, page)));
   attempts.push(() => fetchHtml(app, feedPath(feed.route, page)));
   let lastError = null;
@@ -504,6 +525,34 @@ function metaOf(doc) {
   return meta;
 }
 
+// 新版前端的播放页：player_aaaa 里直接给出 m3u8 与作品信息。
+async function loadFront(app, id) {
+  const {html} = await fetchFront(app, '/play/' + id + '/1/1.html');
+  const hit = /player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/.exec(html);
+  if (!hit) throw Park.error('PARSE', '播放页结构异常');
+  let data;
+  try {
+    data = JSON.parse(hit[1]);
+  } catch (error) {
+    throw Park.error('PARSE', '播放页结构异常');
+  }
+  const vod = data.vod_data || {};
+  const url = String(data.url || '').trim();
+  const episodes = url && formatOf(url) ? [{id: '1', title: '正片', url}] : [];
+  const detail = {
+    id,
+    title: String(vod.vod_name || '').trim() || id,
+    subtitle: String(vod.vod_class || '').split(',').slice(0, 2).join(' · '),
+    cover: imageUrl(FRONT_HOST, String(vod.vod_pic || '')),
+    coverAspect: 0.75,
+    mediaKind: 'video',
+    url: FRONT_HOST + '/play/' + id + '/1/1.html',
+    chapters: null,
+    singleChapterId: '_',
+  };
+  return {time: Date.now(), host: FRONT_HOST, module: 'vod', num: id, kind: 'video', detail, episodes, pages: []};
+}
+
 async function loadVod(app, id, host) {
   const {html, host: realHost} = await fetchHtml(app, '/voddetail/' + id + '.html');
   const doc = Park.html.parse(html);
@@ -586,13 +635,21 @@ async function detailOf(app, rawId) {
   if (module === 'art') {
     entry = await loadArt(app, num);
   } else if (module === 'vod') {
-    entry = await loadVod(app, num);
-  } else {
     try {
       entry = await loadVod(app, num);
     } catch (error) {
-      if (!error || error.code !== 'NOT_FOUND') throw error;
-      entry = await loadArt(app, num);
+      entry = await loadFront(app, num);
+    }
+  } else {
+    // 旧线路能查到就走旧结构；旧线路没有这条（动漫那批）再试新版前端播放页。
+    try {
+      entry = await loadVod(app, num);
+    } catch (error) {
+      try {
+        entry = await loadArt(app, num);
+      } catch (artError) {
+        entry = await loadFront(app, num);
+      }
     }
   }
   cache.set(entry.module === 'art' ? 'artdetail-' + num : num, entry);
@@ -611,7 +668,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.2.21',
+  version: '0.2.22',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -631,7 +688,7 @@ Park.register({
     vpnHint: true,
     headers: {'User-Agent': UA, 'Accept-Language': 'zh-CN,zh;q=0.9'},
   },
-  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy.cc', referrerDomains: ['yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
+  media: {mode: 'native', scope: 'session', origin: 'https://yeshezy.cc', referrerDomains: ['yeshex.com', 'yeshezy2.com', 'yeshezy.cc', 'yeshezy.sbs', 'yeshezy.xyz', 'yeshezy.cfd']},
   defaultFeed: 'home',
   settings: [{
     key: 'mirror',
@@ -662,6 +719,39 @@ Park.register({
     const doc = Park.html.parse(html);
     const items = [];
     const seen = new Set();
+    // 新版前端的列表：a.module-poster-item，链接 /play/{id}/{源}/{集}.html。
+    if (feed.front) {
+      doc.querySelectorAll('a.module-poster-item').forEach(node => {
+        const href = String(node.getAttribute('href') || '');
+        const hit = /\/play\/(\d+)\//.exec(href);
+        if (!hit) return;
+        const img = node.querySelector('img');
+        const title = String(node.getAttribute('title') || textOf(node.querySelector('.module-poster-item-title')) || '').trim() || hit[1];
+        const metas = Array.from(node.querySelectorAll('.module-poster-time-info span')).map(textOf).filter(Boolean);
+        const item = {
+          id: hit[1],
+          title,
+          subtitle: [textOf(node.querySelector('.type')), textOf(node.querySelector('.time')) || metas[0]].filter(Boolean).join(' · '),
+          cover: imageUrl(host, img ? String(img.getAttribute('src') || img.getAttribute('data-src') || '') : ''),
+          coverAspect: 0.75,
+          mediaKind: 'video',
+          url: FRONT_HOST + '/play/' + hit[1] + '/1/1.html',
+          uploaded: dayOf(metas[0] || ''),
+        };
+        const dedupe = item.mediaKind + ':' + item.id;
+        if (seen.has(dedupe)) return;
+        seen.add(dedupe);
+        items.push(item);
+      });
+      const tip = textOf(doc.querySelector('.page_tip'));
+      const now = /当前\s*(\d+)\s*\/\s*(\d+)/.exec(tip);
+      const sum = /共\s*(\d+)\s*条/.exec(tip);
+      const pager = {
+        total: sum ? Number(sum[1]) : 0,
+        hasNext: now ? Number(now[1]) < Number(now[2]) : Boolean(doc.querySelector('.page-next')),
+      };
+      return pageResult(items, page, pager);
+    }
     // 「按分类名筛选」的页面结构和搜索结果一致（.search .row），单独解析。
     if (feed.q) {
       doc.querySelectorAll('.search .row').forEach(node => {
