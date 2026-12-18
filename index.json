@@ -5,13 +5,13 @@
     {
       "key": "yeshe",
       "name": "夜社",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "minAppVersion": "0.13.3",
       "type": "video",
       "category": "adult",
       "description": "夜社：一级分类对齐站内导航（首页/视频/动漫/有声/漫画/写真/小说/影视），子分类进筛选，支持阅读与原生播放",
       "file": "sources/yeshe.js",
-      "sha256": "2ef3d483f0b8e89902bc3ec3acab797ca4301288a2ea5c20c032e0f961d910da",
+      "sha256": "fdfe52fed7f89fb768e4dfc5bbc27f5fc5c3f38306a127ece6e37f5ff2596007",
       "apiVersion": 2,
       "url": "https://raw.githubusercontent.com/HSwupolkt/hentaipark-site-plugins/refs/heads/main/sources/yeshe.js",
       "appDomain": "成人视频"

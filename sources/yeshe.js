@@ -547,8 +547,9 @@ function toItem(host, node, feedKind) {
   const parsed = idsOf(pic.getAttribute('href'));
   if (!parsed) return null;
   const label = textOf(pic.querySelector('.type'));
-  const cover = imageUrl(host, coverOf(pic));
-  const mediaKind = kindOfCover(cover) || kindOfLabel(label) || feedKind || 'video';
+  const rawCover = coverOf(pic);
+  const cover = imageUrl(host, rawCover);
+  const mediaKind = kindOfCover(rawCover) || kindOfLabel(label) || feedKind || 'video';
   const title = String(pic.getAttribute('title') || textOf(node.querySelector('.info .title')) || textOf(pic)).trim() || parsed.num;
   const item = {
     id: parsed.id,
@@ -575,8 +576,9 @@ function searchItem(host, row) {
     const hit = labels.find(row2 => row2.indexOf(prefix) === 0) || '';
     return hit.slice(prefix.length).replace(/^[:：]\s*/, '').trim();
   };
-  const cover = imageUrl(host, coverOf(row));
-  const mediaKind = kindOfCover(cover) || kindOfLabel(textOf(row.querySelector('.type'))) || 'video';
+  const rawCover = coverOf(row);
+  const cover = imageUrl(host, rawCover);
+  const mediaKind = kindOfCover(rawCover) || kindOfLabel(textOf(row.querySelector('.type'))) || 'video';
   const duration = pick('时长');
   return {
     id: parsed.id,
@@ -635,7 +637,8 @@ function pagesFromDetail(doc) {
     const raw = textOf(node);
     const split = raw.indexOf('$');
     const url = split >= 0 ? raw.slice(split + 1).trim() : '';
-    if (/^https:\/\//.test(url) && !/\.m3u8(\?|$)/i.test(url)) pages.push({url});
+    const isImage = /\.(?:jpe?g|png|webp|gif|avif|bmp)(?:\?|#|$)/i.test(url) || /\/\/(?:albs3|coms3)\./i.test(url);
+    if (/^https:\/\//.test(url) && isImage) pages.push({url});
   });
   return pages;
 }
@@ -695,6 +698,73 @@ function metaOf(doc) {
   return meta;
 }
 
+// 旧站（yeshezy.*）与新版前端（yeshex.com）编号各自独立、数字会相撞：
+// 例如 327757 在旧站是漫画《[猫岛礼] 绝对满欲[中漫]》，在新版前端却是另一部视频。
+// 必须记住每个编号来自哪套站点，详情、播放、章节都按同一来源解析，不能交叉回落。
+const ID_ORIGIN_KEY = 'yeshe:id-origin';
+const ID_ORIGIN_LIMIT = 2000;
+const idOrigin = new Map();
+let idOriginLoaded = false;
+
+function loadIdOrigin(app) {
+  if (idOriginLoaded) return;
+  idOriginLoaded = true;
+  try {
+    const store = app && app.store;
+    if (!store || typeof store.get !== 'function') return;
+    const rows = JSON.parse(String(store.get(ID_ORIGIN_KEY, '') || '[]'));
+    if (!Array.isArray(rows)) return;
+    for (const row of rows) {
+      if (Array.isArray(row) && (row[1] === 'front' || row[1] === 'legacy') && /^\d+$/.test(String(row[0] || ''))) {
+        idOrigin.set(String(row[0]), row[1]);
+      }
+    }
+  } catch (error) {
+    // 索引损坏时按未知编号处理。
+  }
+}
+
+function saveIdOrigin(app) {
+  try {
+    const store = app && app.store;
+    if (!store || typeof store.set !== 'function') return;
+    store.set(ID_ORIGIN_KEY, JSON.stringify(Array.from(idOrigin.entries()).slice(-ID_ORIGIN_LIMIT)));
+  } catch (error) {
+    // 存不下不影响本次解析。
+  }
+}
+
+function rememberOrigin(app, id, origin) {
+  const key = String(id || '');
+  if (!/^\d+$/.test(key) || (origin !== 'front' && origin !== 'legacy')) return;
+  if (idOrigin.has(key)) idOrigin.delete(key);
+  idOrigin.set(key, origin);
+  while (idOrigin.size > ID_ORIGIN_LIMIT) idOrigin.delete(idOrigin.keys().next().value);
+}
+
+function markListed(app, items, origin) {
+  for (const item of items || []) rememberOrigin(app, item && item.id, origin);
+  saveIdOrigin(app);
+}
+
+function originOfLink(url) {
+  const value = String(url || '');
+  if (/\/play\/\d+\/\d+\/\d+\.html/.test(value)) return 'front';
+  if (/\/(?:voddetail\/\d+|artdetail-\d+)\.html/.test(value)) return 'legacy';
+  return '';
+}
+
+// 详情接口可能带列表里的预览条目：用它的地址判断这条内容来自哪套站点。
+function previewOrigin(preview, rawId) {
+  let value = preview;
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (error) { return ''; }
+  }
+  if (!value || typeof value !== 'object') return '';
+  if (value.id != null && String(value.id) !== String(rawId)) return '';
+  return originOfLink(value.url) || originOfLink(value.sourceUrl) || originOfLink(value.link);
+}
+
 // 新版前端的播放页：player_aaaa 里直接给出 m3u8 与作品信息。
 async function loadFront(app, id) {
   const {html} = await fetchFront(app, '/play/' + id + '/1/1.html');
@@ -748,6 +818,10 @@ async function loadVod(app, id, host) {
     else singleChapterId = episodes[0].id;
   } else if (pages.length) {
     kind = 'comic';
+  } else {
+    // 结构没命中时按封面图床或分类名兜底，避免把图片作品当成视频（直接显示「立即播放」）。
+    kind = kindOfCover(coverOf(doc.querySelector('.detailpic'))) ||
+      kindOfLabel(textOf(categoryNode) || meta['分类']) || 'video';
   }
   const detail = {
     id,
@@ -795,39 +869,82 @@ async function loadArt(app, id) {
   return {time: Date.now(), host, module: 'art', num: id, kind: 'novel', detail, chapters};
 }
 
-async function detailOf(app, rawId) {
+function cacheHit(key) {
+  const hit = cache.get(key);
+  return hit && Date.now() - hit.time < TTL ? hit : null;
+}
+
+function cachePut(key, entry) {
+  cache.set(key, entry);
+  while (cache.size > LIMIT) cache.delete(cache.keys().next().value);
+  return entry;
+}
+
+async function detailOf(app, rawId, preview) {
   const parsed = parseId(rawId);
   if (!parsed) throw Park.error('NOT_FOUND', '作品不存在或已下架');
   const num = parsed.num;
   const module = parsed.module;
-  const keys = module === 'art' ? ['artdetail-' + num] : [num];
-  for (const key of keys) {
-    const hit = cache.get(key);
-    if (hit && Date.now() - hit.time < TTL) return hit;
-  }
-  let entry;
   if (module === 'art') {
-    entry = await loadArt(app, num);
-  } else if (module === 'vod') {
-    try {
-      entry = await loadVod(app, num);
-    } catch (error) {
-      entry = await loadFront(app, num);
-    }
-  } else {
-    try {
-      entry = await loadVod(app, num);
-    } catch (error) {
-      try {
-        entry = await loadArt(app, num);
-      } catch (artError) {
-        entry = await loadFront(app, num);
-      }
-    }
+    const key = 'artdetail-' + num;
+    return cacheHit(key) || cachePut(key, await loadArt(app, num));
   }
-  cache.set(entry.module === 'art' ? 'artdetail-' + num : num, entry);
-  while (cache.size > LIMIT) cache.delete(cache.keys().next().value);
-  return entry;
+  loadIdOrigin(app);
+  const frontKey = 'front:' + num;
+  // 来源以列表预览为准，其次用最近一次列表/搜索记录的来源；都没有才算未知编号。
+  const origin = previewOrigin(preview, rawId) || idOrigin.get(num) || '';
+  if (origin === 'front') {
+    const hit = cacheHit(frontKey);
+    if (hit) {
+      rememberOrigin(app, num, 'front');
+      return hit;
+    }
+    const entry = await loadFront(app, num);
+    rememberOrigin(app, num, 'front');
+    saveIdOrigin(app);
+    return cachePut(frontKey, entry);
+  }
+  if (origin === 'legacy') {
+    const hit = cacheHit(num);
+    if (hit) {
+      rememberOrigin(app, num, 'legacy');
+      return hit;
+    }
+    const entry = await loadVod(app, num);
+    rememberOrigin(app, num, 'legacy');
+    saveIdOrigin(app);
+    return cachePut(num, entry);
+  }
+  // 没见过的裸编号（旧链接、历史记录）：沿用旧站优先的顺序尝试，命中后记住来源。
+  const legacyHit = cacheHit(num);
+  if (legacyHit) return legacyHit;
+  const frontHit = cacheHit(frontKey);
+  if (frontHit) return frontHit;
+  let firstError = null;
+  try {
+    const entry = await loadVod(app, num);
+    rememberOrigin(app, num, 'legacy');
+    saveIdOrigin(app);
+    return cachePut(num, entry);
+  } catch (error) {
+    firstError = error;
+  }
+  try {
+    const entry = await loadArt(app, num);
+    rememberOrigin(app, num, 'legacy');
+    saveIdOrigin(app);
+    return cachePut('artdetail-' + num, entry);
+  } catch (artError) {
+    // 继续尝试新版前端。
+  }
+  try {
+    const entry = await loadFront(app, num);
+    rememberOrigin(app, num, 'front');
+    saveIdOrigin(app);
+    return cachePut(frontKey, entry);
+  } catch (frontError) {
+    throw firstError || frontError;
+  }
 }
 
 function pageResult(items, page, pager) {
@@ -841,7 +958,7 @@ function pageResult(items, page, pager) {
 Park.register({
   key: 'yeshe',
   name: '夜社',
-  version: '0.4.1',
+  version: '0.4.2',
   minAppVersion: '0.13.3',
   apiVersion: 2,
   type: 'video',
@@ -919,6 +1036,7 @@ Park.register({
       const tip = textOf(doc.querySelector('.page_tip'));
       const now = /当前\s*(\d+)\s*\/\s*(\d+)/.exec(tip);
       const sum = /共\s*(\d+)\s*条/.exec(tip);
+      markListed(this, items, 'front');
       return pageResult(items, page, {
         total: sum ? Number(sum[1]) : 0,
         hasNext: now ? Number(now[1]) < Number(now[2]) : Boolean(doc.querySelector('.page-next')),
@@ -934,6 +1052,7 @@ Park.register({
         seen.add(dedupe);
         items.push(item);
       });
+      markListed(this, items, 'legacy');
       return pageResult(items, page, parsePager(doc, page));
     }
     doc.querySelectorAll('.modulemod .listwap .list').forEach(node => {
@@ -955,6 +1074,7 @@ Park.register({
         items.push(item);
       });
     }
+    markListed(this, items, 'legacy');
     if (!feed.route) return {items, page: 1, hasNext: false};
     return pageResult(items, page, parsePager(doc, page));
   },
@@ -976,11 +1096,12 @@ Park.register({
       seen.add(dedupe);
       items.push(item);
     });
+    markListed(this, items, 'legacy');
     return pageResult(items, page, parsePager(doc, page));
   },
 
-  async detail(id) {
-    const entry = await detailOf(this, id);
+  async detail(id, preview) {
+    const entry = await detailOf(this, id, preview);
     return entry.detail;
   },
 

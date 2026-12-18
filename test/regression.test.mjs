@@ -823,6 +823,124 @@ test('夜社：没有 atob 的运行环境也能解开备用线路的页面', as
   assert.equal(res.total, 16823);
 });
 
+function ANIME_PAD() {
+  return '<!-- ' + '夜社动漫列表页填充'.repeat(60) + ' -->';
+}
+
+test('夜社：动漫列表里的编号与旧站撞号时，详情与播放只走新版前端', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const animePage = '<html><body><div class="module-poster-items">' +
+    '<a href="/play/327757/1/1.html" title="新版动漫A" class="module-poster-item module-item">' +
+    '<div class="module-item-cover"><div class="module-item-pic">' +
+    '<img class="lazy" src="https://vods3.wztswx5izri7ulks1e.com/c.jpg"><div class="type">动画卡通</div>' +
+    '</div></div></a></div>' +
+    '<div class="page_tip">当前 1/561 页 共 16823 条</div>' + ANIME_PAD() + '</body></html>';
+  const ctx = Object.assign(ctxWith([
+    {match: 'filter/1.html', body: animePage},
+    {match: 'play/327757/1/1.html', body: readResearch('yeshe_play_front.html')},
+  ]), def);
+  const res = await def.feed.call(ctx, 'anime', {page: 1});
+  assert.equal(res.items[0].id, '327757');
+  const detail = await def.detail.call(ctx, '327757');
+  assert.equal(detail.mediaKind, 'video');
+  assert.ok(ctx.seen.some(row => row.url.indexOf('play/327757/1/1.html') >= 0), '应请求新版播放页');
+  assert.ok(!ctx.seen.some(row => row.url.indexOf('/voddetail/327757.html') >= 0), '不能落到旧站同编号作品');
+  const sources = await def.videos.call(ctx, '327757');
+  assert.ok(sources.length >= 1);
+  assert.equal(sources[0].format, 'hls');
+});
+
+test('夜社：旧站漫画与新版视频同编号时按旧站漫画解析，旧站失败也不串到新版', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const comic = '<html><body><h1>[猫岛礼] 绝对满欲[中漫]</h1>' +
+    '<div class="detailpic"><img src="https://albs3.ejhx7q0rrrnhamudki.com/a.jpg"></div>' +
+    '<div class="detailinfo"><a href="/vodtype/4.html">漫画</a></div>' +
+    '<ul class="cartoonlist">' +
+    '<li class="list"><span class="name">第1话</span><a class="btn" href="/vodplay/327757-1-1.html"></a></li>' +
+    '<li class="list"><span class="name">第2话</span><a class="btn" href="/vodplay/327757-1-2.html"></a></li>' +
+    '</ul></body></html>';
+  const ctx = Object.assign(ctxWith([
+    {match: 'voddetail/327757.html', body: comic},
+    {match: 'play/327757/1/1.html', body: readResearch('yeshe_play_front.html')},
+  ]), def);
+  const detail = await def.detail.call(ctx, '327757', {id: '327757', url: 'https://yeshezy.cc/voddetail/327757.html'});
+  assert.equal(detail.mediaKind, 'comic');
+  assert.equal(detail.chapters.length, 2);
+  assert.ok(!ctx.seen.some(row => row.url.indexOf('/play/327757/') >= 0), '旧站漫画不应请求新版播放页');
+
+  // 旧线路全部 503 时直接报错，不能回落到新版同编号的视频。
+  const flakyDef = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const flaky = Object.assign(ctxWith([
+    {match: 'yeshezy', body: () => { throw Object.assign(new Error('down'), {code: 'HTTP', status: 503}); }},
+    {match: 'play/327757/1/1.html', body: readResearch('yeshe_play_front.html')},
+  ]), flakyDef);
+  await assert.rejects(() => flakyDef.detail.call(flaky, '327757', {id: '327757', url: 'https://yeshezy.cc/voddetail/327757.html'}));
+  assert.ok(!flaky.seen.some(row => row.url.indexOf('/play/327757/') >= 0), '失败也不能串到新版');
+});
+
+test('夜社：详情预览地址优先决定来源，且后续播放沿用同一来源', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const animePage = '<html><body><div class="module-poster-items">' +
+    '<a href="/play/327757/1/1.html" title="新版动漫A" class="module-poster-item module-item">' +
+    '<div class="module-item-cover"><div class="module-item-pic">' +
+    '<img class="lazy" src="https://vods3.wztswx5izri7ulks1e.com/c.jpg"><div class="type">动画卡通</div>' +
+    '</div></div></a></div>' +
+    '<div class="page_tip">当前 1/561 页 共 16823 条</div>' + ANIME_PAD() + '</body></html>';
+  const comic = '<html><body><h1>旧站同编号漫画</h1>' +
+    '<div class="detailpic"><img src="https://albs3.ejhx7q0rrrnhamudki.com/a.jpg"></div>' +
+    '<ul class="cartoonlist"><li class="list"><span class="name">第1话</span>' +
+    '<a class="btn" href="/vodplay/327757-1-1.html"></a></li></ul></body></html>';
+  const chapterPage = '<html><body><div class="picslist">' +
+    '<div class="list"><img data-original="https://albs3.ejhx7q0rrrnhamudki.com/1.jpg"></div>' +
+    '<div class="list"><img data-original="https://albs3.ejhx7q0rrrnhamudki.com/2.jpg"></div>' +
+    '</div></body></html>';
+  const ctx = Object.assign(ctxWith([
+    {match: 'filter/1.html', body: animePage},
+    {match: 'voddetail/327757.html', body: comic},
+    {match: 'vodplay/327757-1-1.html', body: chapterPage},
+    {match: 'play/327757/1/1.html', body: readResearch('yeshe_play_front.html')},
+  ]), def);
+  await def.feed.call(ctx, 'anime', {page: 1});
+  // 用户点的其实是旧站漫画条目：预览地址是旧站详情页，应走旧站。
+  const legacy = await def.detail.call(ctx, '327757', {id: '327757', url: 'https://yeshezy.cc/voddetail/327757.html'});
+  assert.equal(legacy.mediaKind, 'comic');
+  assert.equal(legacy.title, '旧站同编号漫画');
+  // 之后不带预览直接查章节，仍按旧站这条来。
+  const pages = await def.chapter.call(ctx, '327757');
+  assert.equal(pages.pages.length, 2);
+  assert.ok(ctx.seen.some(row => row.url.endsWith('/vodplay/327757-1-1.html')));
+});
+
+test('夜社：旧站详情里的外部网页链接不算图片页，仍按视频解析', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const page = '<html><body><h1>某视频</h1>' +
+    '<div class="detailpic"><img src="https://vods3.ejhx7q0rrrnhamudki.com/c.jpg"></div>' +
+    '<div class="detailinfo"><a href="/vodtype/1.html">国产视频</a></div>' +
+    '<ul class="videolist"><li class="list"><a class="link">第1集$https://example.com/watch/1.html</a></li></ul>' +
+    '</body></html>';
+  const ctx = Object.assign(ctxWith([
+    {match: 'voddetail/616001.html', body: page},
+  ]), def);
+  const detail = await def.detail.call(ctx, '616001');
+  assert.equal(detail.mediaKind, 'video');
+  assert.equal(detail.chapters, null);
+});
+
+test('夜社：列表封面走代理前先按图床判断类型', async () => {
+  const def = loadPlugin(path.join(root, 'sources/yeshe.js'));
+  const list = '<html><body><div class="modulemod"><div class="listwap">' +
+    '<div class="list"><a class="pic" href="/voddetail/719324.html" title="图片站图集">' +
+    '<img src="https://albs3.wztswx5izri7ulks1e.com/cover.jpg"><span class="type">未知</span></a></div>' +
+    '</div></div></body></html>';
+  const ctx = Object.assign(ctxWith([
+    {match: '/vodtype/1.html', body: list},
+  ]), def);
+  const res = await def.feed.call(ctx, 'video', {page: 1});
+  assert.equal(res.items.length, 1);
+  assert.ok(res.items[0].cover.indexOf('wsrv.nl') >= 0, '失效图床应改走代理');
+  assert.equal(res.items[0].mediaKind, 'comic');
+});
+
 
 
 function same(value) { return JSON.stringify(value); }
